@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>项目演示</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.16/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.18/index.css">
+<style>
+:root{
+  --red:#e5333c;
+  --red-2:#ff5a63;
+  --red-soft:#a3161d;
+  --mono:'JetBrains Mono','SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:'Inter','HarmonyOS Sans SC','PingFang SC','Source Han Sans SC','Noto Sans SC',
+         -apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;
+  --r:2px;
+}
+html[data-theme="dark"]{
+  --bg:#1a1a1f;
+  --bg-2:#212128;
+  --bg-3:#26262e;
+  --line:#33333d;
+  --line-soft:#2a2a33;
+  --fg:#f2f2f5;
+  --fg-2:#b9b9c4;
+  --dim:#8a8a97;
+  --blob-a:rgba(229,51,60,.30);
+  --blob-b:rgba(140,150,190,.20);
+  --blob-c:rgba(163,22,29,.30);
+  --grid-c:rgba(255,255,255,.028);
+  --nav-bg:rgba(26,26,31,.78);
+  --glow:rgba(229,51,60,.11);
+  --noise-o:.04;
+}
+html[data-theme="light"]{
+  --bg:#f2f2f4;
+  --bg-2:#fbfbfc;
+  --bg-3:#ffffff;
+  --line:#d9d9df;
+  --line-soft:#e6e6ea;
+  --fg:#17171c;
+  --fg-2:#4c4c57;
+  --dim:#7c7c88;
+  --red:#d5121c;
+  --red-2:#b30f18;
+  --red-soft:#e8a1a5;
+  --blob-a:rgba(213,18,28,.13);
+  --blob-b:rgba(120,130,170,.14);
+  --blob-c:rgba(213,18,28,.08);
+  --grid-c:rgba(0,0,0,.035);
+  --nav-bg:rgba(242,242,244,.8);
+  --glow:rgba(213,18,28,.07);
+  --noise-o:.025;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{
+  background:var(--bg);color:var(--fg);
+  font-family:var(--sans);font-size:16px;line-height:1.88;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  font-feature-settings:'cv05' 1,'cv11' 1,'ss03' 1;
+  letter-spacing:.005em;
+  transition:background .45s ease,color .45s ease;
+  overflow-x:hidden;
+}
+.wrap{max-width:800px;margin:0 auto;padding:0 26px}
+a{color:inherit}
+a.link{color:var(--fg);text-decoration:none;border-bottom:1px solid var(--red-soft);transition:.2s}
+a.link:hover{color:var(--red);border-bottom-color:var(--red)}
+.rule{height:1px;background:var(--line)}
+::selection{background:var(--red);color:#fff}
+
+/* ── 动态背景 ── */
+.bgfx{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+.blob{position:absolute;border-radius:50%;filter:blur(96px);will-change:transform}
+.b1{width:660px;height:660px;background:var(--blob-a);top:-24%;left:-14%;animation:fl1 34s ease-in-out infinite}
+.b2{width:540px;height:540px;background:var(--blob-b);top:32%;right:-18%;animation:fl2 42s ease-in-out infinite}
+.b3{width:600px;height:600px;background:var(--blob-c);bottom:-26%;left:22%;animation:fl3 50s ease-in-out infinite}
+@keyframes fl1{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(140px,80px) scale(1.14)}66%{transform:translate(60px,180px) scale(.9)}}
+@keyframes fl2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-170px,-120px) scale(1.2)}}
+@keyframes fl3{0%,100%{transform:translate(0,0) scale(1)}40%{transform:translate(-120px,-90px) scale(1.1)}75%{transform:translate(110px,-40px) scale(.94)}}
+.grid{
+  position:absolute;inset:0;
+  background-image:linear-gradient(var(--grid-c) 1px,transparent 1px),
+                   linear-gradient(90deg,var(--grid-c) 1px,transparent 1px);
+  background-size:58px 58px;
+  -webkit-mask-image:radial-gradient(ellipse 82% 62% at 50% 24%,#000 20%,transparent 78%);
+          mask-image:radial-gradient(ellipse 82% 62% at 50% 24%,#000 20%,transparent 78%);
+}
+.noise{
+  position:absolute;inset:0;opacity:var(--noise-o);mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.cglow{
+  position:fixed;width:460px;height:460px;border-radius:50%;pointer-events:none;z-index:-1;
+  background:radial-gradient(circle,var(--glow),transparent 66%);
+  transform:translate3d(-50%,-50%,0);left:0;top:0;opacity:0;transition:opacity .5s;
+  will-change:transform;
+}
+
+/* ── 顶部进度 ── */
+#prog{position:fixed;top:0;left:0;height:2px;width:0;z-index:120;
+  background:linear-gradient(90deg,var(--red-soft),var(--red),var(--red-2));
+  box-shadow:0 0 12px var(--glow)}
+
+/* ── 浮动控件 ── */
+.dock{position:fixed;right:22px;bottom:22px;z-index:110;display:flex;flex-direction:column;gap:9px}
+.dock button{
+  width:40px;height:40px;border:1px solid var(--line);background:var(--bg-2);color:var(--fg-2);
+  font-family:var(--mono);font-size:14px;cursor:pointer;border-radius:var(--r);
+  display:flex;align-items:center;justify-content:center;
+  transition:.2s;backdrop-filter:blur(8px);
+}
+.dock button:hover{color:var(--red);border-color:var(--red);transform:translateY(-2px)}
+#top{opacity:0;pointer-events:none;transform:translateY(8px)}
+#top.show{opacity:1;pointer-events:auto;transform:none}
+
+/* ── 头 ── */
+header{padding:104px 0 58px}
+h1{font-size:46px;line-height:1.28;font-weight:700;letter-spacing:-.035em;margin-bottom:26px}
+.lede{color:var(--fg-2);font-size:16.5px;max-width:660px}
+.lede + .lede{margin-top:13px}
+.hlr{color:var(--red);font-style:normal;font-weight:500}
+.kmj{font-family:var(--mono);color:var(--red);white-space:nowrap;font-size:13.5px;opacity:.92}
+.facts{display:flex;flex-wrap:wrap;margin-top:44px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.fact{flex:1 1 128px;padding:18px 20px 16px 0;position:relative;cursor:default}
+.fact::after{content:'';position:absolute;left:0;bottom:-1px;height:1px;width:0;background:var(--red);transition:width .4s}
+.fact:hover::after{width:82%}
+.fact b{display:block;font-family:var(--mono);font-size:25px;font-weight:500;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.fact span{display:block;font-size:12px;color:var(--dim);margin-top:2px;letter-spacing:.02em}
+
+/* ── 导航 ── */
+nav{position:sticky;top:0;z-index:50;background:var(--nav-bg);backdrop-filter:blur(14px) saturate(150%);
+  border-bottom:1px solid var(--line-soft)}
+nav .wrap{display:flex;gap:6px;padding-top:9px;padding-bottom:9px;overflow-x:auto;scrollbar-width:none}
+nav .wrap::-webkit-scrollbar{display:none}
+nav a{font-family:var(--mono);font-size:12px;letter-spacing:.07em;color:var(--dim);text-decoration:none;
+  white-space:nowrap;transition:.2s;padding:5px 11px;border-radius:var(--r);position:relative}
+nav a:hover{color:var(--fg)}
+nav a.on{color:var(--red);background:var(--bg-2)}
+nav a.on::after{content:'';position:absolute;left:11px;right:11px;bottom:1px;height:1px;background:var(--red)}
+
+section{padding:76px 0}
+.sec-head h2{font-size:13px;font-family:var(--mono);font-weight:500;letter-spacing:.18em;
+  text-transform:uppercase;display:flex;align-items:center;gap:12px}
+.sec-head h2::before{content:'';width:22px;height:2px;background:var(--red)}
+.sec-note{color:var(--dim);font-size:14.5px;margin-top:14px;max-width:650px}
+
+/* ── 筛选 ── */
+.filter{display:flex;gap:7px;margin-top:26px;flex-wrap:wrap}
+.filter button{
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;cursor:pointer;
+  color:var(--dim);background:transparent;border:1px solid var(--line);
+  padding:5px 13px;border-radius:var(--r);transition:.2s;
+}
+.filter button:hover{color:var(--fg);border-color:var(--dim)}
+.filter button.on{color:#fff;background:var(--red);border-color:var(--red)}
+html[data-theme="light"] .filter button.on{color:#fff}
+
+/* ── 项目 ── */
+.work{padding:52px 0 50px;border-top:1px solid var(--line);position:relative;
+  opacity:0;transform:translateY(18px);transition:opacity .65s ease,transform .65s ease}
+.work.in{opacity:1;transform:none}
+.work.hide{display:none}
+.work:first-of-type{border-top:none}
+.work::before{content:'';position:absolute;left:-26px;top:52px;width:2px;height:0;background:var(--red);transition:height .45s}
+.work:hover::before{height:54px}
+.w-top{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.w-num{font-family:var(--mono);font-size:12px;color:var(--red);letter-spacing:.1em}
+.w-title{font-size:27px;font-weight:650;letter-spacing:-.025em}
+.w-kind{font-family:var(--mono);font-size:11px;color:var(--dim);border:1px solid var(--line);
+  padding:2px 9px;letter-spacing:.06em;border-radius:var(--r)}
+.w-sub{color:var(--fg-2);margin-top:11px;font-size:15px}
+.w-body{margin-top:20px}
+.w-body p{color:var(--fg-2);font-size:15.5px}
+.w-body p + p{margin-top:13px}
+.w-body strong{color:var(--fg);font-weight:600}
+
+.data{margin-top:24px;border:1px solid var(--line);background:var(--bg-2);border-radius:var(--r);overflow:hidden}
+.data .row{display:flex;gap:14px;padding:11px 16px;border-top:1px solid var(--line-soft);font-size:13.5px;transition:background .2s}
+.data .row:first-child{border-top:none}
+.data .row:hover{background:var(--bg-3)}
+.data .k{font-family:var(--mono);font-size:11.5px;color:var(--dim);letter-spacing:.06em;
+  text-transform:uppercase;min-width:94px;flex-shrink:0;padding-top:2px}
+.data .v{color:var(--fg-2);font-family:var(--mono);font-size:13px;line-height:1.7}
+.data .v em{font-style:normal;color:var(--red)}
+
+.bars{margin-top:24px}
+.bar{display:flex;align-items:center;gap:12px;margin-top:8px;font-family:var(--mono);font-size:12px;cursor:default}
+.bar .lb{width:128px;color:var(--dim);flex-shrink:0;transition:color .2s}
+.bar:hover .lb{color:var(--fg-2)}
+.bar .track{flex:1;height:10px;background:var(--bg-2);border:1px solid var(--line);position:relative;
+  overflow:hidden;border-radius:var(--r)}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;background:var(--dim);width:0;opacity:.55;
+  transition:width 1.05s cubic-bezier(.2,.85,.25,1),opacity .2s}
+.bar:hover .fill{opacity:.85}
+.bar.best .fill{background:linear-gradient(90deg,var(--red-soft),var(--red));opacity:1}
+.bar .vl{width:56px;text-align:right;color:var(--fg-2);font-variant-numeric:tabular-nums}
+.bar.best .vl{color:var(--red)}
+
+.aside{margin-top:24px;border-left:2px solid var(--red-soft);padding:3px 0 3px 17px;transition:border-color .25s}
+.aside:hover{border-left-color:var(--red)}
+.aside .t{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--red);margin-bottom:7px}
+.aside p{color:var(--dim);font-size:14.5px}
+
+.stack{display:flex;flex-wrap:wrap;gap:6px;margin-top:22px}
+.stack span{font-family:var(--mono);font-size:11.5px;color:var(--fg-2);border:1px solid var(--line);
+  padding:3px 10px;border-radius:var(--r);transition:.2s;cursor:default}
+.stack span:hover{color:var(--red);border-color:var(--red);transform:translateY(-1px)}
+.links{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.links a{font-family:var(--mono);font-size:12.5px;letter-spacing:.04em;color:var(--fg-2);text-decoration:none;
+  display:inline-flex;align-items:center;gap:8px;transition:.2s;border:1px solid var(--line);
+  padding:7px 14px;border-radius:var(--r)}
+.links a::before{content:'';width:6px;height:6px;background:var(--line);transition:.2s;border-radius:50%}
+.links a:hover{color:var(--red);border-color:var(--red);transform:translateY(-2px)}
+.links a:hover::before{background:var(--red);box-shadow:0 0 8px var(--red)}
+.links a.live::before{background:var(--red-soft);animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ── 心得 ── */
+.notes{counter-reset:n}
+.note{padding:30px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:54px 1fr;gap:8px}
+.note:first-child{border-top:none}
+.note::before{counter-increment:n;content:counter(n,decimal-leading-zero);font-family:var(--mono);
+  font-size:12px;color:var(--red);padding-top:8px;transition:.25s}
+.note:hover::before{transform:translateX(3px);text-shadow:0 0 12px var(--glow)}
+.note h3{font-size:18px;font-weight:650;margin-bottom:11px;letter-spacing:-.02em;cursor:pointer;
+  display:flex;align-items:center;gap:9px;transition:color .2s}
+.note h3:hover{color:var(--red)}
+.note h3::after{content:'−';font-family:var(--mono);font-size:14px;color:var(--dim);
+  margin-left:auto;transition:.25s;font-weight:400}
+.note.fold h3::after{content:'+'}
+.note .body{overflow:hidden;transition:max-height .4s ease,opacity .3s;max-height:900px}
+.note.fold .body{max-height:0;opacity:0}
+.note p{color:var(--fg-2);font-size:15.5px}
+.note p + p{margin-top:12px}
+.note strong{color:var(--fg);font-weight:600}
+.note em{font-style:normal;color:var(--red)}
+
+.plain p{color:var(--fg-2);font-size:15.5px;max-width:670px}
+.plain p + p{margin-top:15px}
+.plain strong{color:var(--fg);font-weight:600}
+
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+
+footer{border-top:1px solid var(--line);padding:44px 0 78px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer .l,footer .r{font-family:var(--mono);font-size:12px;color:var(--dim);line-height:2}
+footer .r{text-align:right}
+footer a{color:var(--fg-2);text-decoration:none;transition:.2s}
+footer a:hover{color:var(--red)}
+
+@media(max-width:620px){
+  header{padding:72px 0 44px}
+  h1{font-size:32px}
+  .wrap{padding:0 19px}
+  section{padding:54px 0}
+  .note{grid-template-columns:1fr}
+  .note::before{padding-top:0}
+  .bar .lb{width:84px;font-size:11px}
+  .data .row{flex-direction:column;gap:4px}
+  footer .r{text-align:left}
+  .work::before{display:none}
+  .cglow{display:none}
+  .dock{right:14px;bottom:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .reveal,.work{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+
+<div class="bgfx" aria-hidden="true">
+  <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+  <div class="grid"></div><div class="noise"></div>
+</div>
+<div class="cglow" id="cglow" aria-hidden="true"></div>
+<div id="prog"></div>
+
+<div class="dock">
+  <button id="theme" title="切换明暗" aria-label="切换明暗">◐</button>
+  <button id="top" title="回到顶部" aria-label="回到顶部">↑</button>
+</div>
+
+<header>
+  <div class="wrap">
+    <h1>项目演示</h1>
+    <p class="lede">🧰 日常主要以 <em class="hlr">workbuddy（Hy3）</em> 作为工作台，个人智能体与工作流接入 <em class="hlr">Deepseek_v4_flash</em>；一些轻量任务则交给 <em class="hlr">ollama</em> 本地部署的 <em class="hlr">qwen-3 4B</em> 处理，响应更快，也更节省资源。</p>
+    <p class="lede">🌐 场外 AI 使用 <em class="hlr">chatgpt 5.6</em> 代理，页面统一部署在 <em class="hlr">GitHub Pages</em>。此前也尝试过 Claude Code、trae 与 cursor，使用习惯上仍在磨合，目前还在持续对比和探索。</p>
+    <p class="lede">🔧 工作流搭建在 <em class="hlr">Dify</em> 上，边学习边完善，仍在持续开发中。</p>
+
+    <div class="facts">
+      <div class="fact"><b data-num="5">0</b><span>个项目</span></div>
+      <div class="fact"><b data-num="4">0</b><span>个可在线访问</span></div>
+      <div class="fact"><b data-num="40" data-suffix="×">0</b><span>训练提速</span></div>
+      <div class="fact"><b data-num="0">0</b><span>服务器依赖</span></div>
+    </div>
+  </div>
+</header>
+
+<nav>
+  <div class="wrap">
+    <a href="#works">项目</a>
+    <a href="#ai">与 AI 协作的体会</a>
+    <a href="#how">几点习惯</a>
+    <a href="#end">结语</a>
+  </div>
+</nav>
+
+<section id="works">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <h2>项目</h2>
+      <p class="sec-note">按投入时间排序。前两个投入较多，后三个源于日常需要，属于「缺一个小工具，就补一个」。</p>
+      <div class="filter">
+        <button class="on" data-f="all">全部 · 5</button>
+        <button data-f="ai">AI / 算法</button>
+        <button data-f="web">前端</button>
+        <button data-f="tool">小工具</button>
+      </div>
+    </div>
+
+    <!-- 01 -->
+    <article class="work" data-tags="ai">
+      <div class="w-top">
+        <span class="w-num">01</span>
+        <h3 class="w-title">QWOP-AI</h3>
+        <span class="w-kind">Python / 强化学习</span>
+      </div>
+      <p class="w-sub">训练一个智能体跑完 100 米。过程中曾误判性能瓶颈，险些在硬件上做出无效投入。</p>
+
+      <div class="w-body">
+        <p>QWOP 用 Q、W、O、P 四个键分别控制大腿与小腿，操作门槛相当高。我想验证 PPO 能否稳定地把它跑通。</p>
+        <p>环境搭好开始训练后，速度远低于预期。最初我判断是显卡性能不足，已经着手准备 CUDA 环境。所幸先做了一次耗时分析，结果与预想相反：<strong>绝大部分时间消耗在浏览器渲染游戏画面上，神经网络的前向与反向传播占比很小。</strong>也就是说，更换 GPU 并不会带来实质收益。</p>
+        <p>于是调整思路，彻底移除浏览器依赖，用 Box2D 在 Python 中重写了整套物理：12 个刚体、关节电机，以及跨栏与沙坑的判定逻辑，逐项对照原版校准。这部分投入不小，但回报明确——训练速度提升约<span class="hlr">四十倍</span>，原本需要一整天的训练量缩短到一个多小时。</p>
+        <p>通关率稳定在 100% 之后开始优化耗时。这一阶段以反复试验为主：调整一处参数、重新训练、评估、对比、记录，前后迭代了多轮：</p>
+
+        <div class="bars">
+          <div class="bar"><span class="lb">初版通关</span><span class="track"><i class="fill" data-w="100"></i></span><span class="vl">132.4s</span></div>
+          <div class="bar"><span class="lb">引入速度奖励</span><span class="track"><i class="fill" data-w="67"></i></span><span class="vl">88.2s</span></div>
+          <div class="bar"><span class="lb">训练量提升三倍</span><span class="track"><i class="fill" data-w="49"></i></span><span class="vl">65.5s</span></div>
+          <div class="bar best"><span class="lb">调整关节力矩</span><span class="track"><i class="fill" data-w="39"></i></span><span class="vl">52.0s</span></div>
+        </div>
+
+        <div class="aside">
+          <div class="t">一条没有走通的路线</div>
+          <p>成绩停在 52 秒后，我尝试继续压缩。考虑到真人跑步存在躯干前倾，便调整了躯干姿态并降低核心刚度，希望让它真正跑起来。结果是 71 秒，反而更慢；换一组参数重试，70.9 秒，差异不大。复盘后才明白问题所在：这套控制每一帧都在把躯干扶正，重心始终落在双脚之间，<strong>全程没有腾空相，本质上仍是快走而非奔跑</strong>。若要实现真正的奔跑，需要重构整套控制方式。这段过程与数据我都记录在 README 里，以免日后重复尝试。</p>
+        </div>
+
+        <div class="data">
+          <div class="row"><span class="k">算法</span><span class="v">PPO (stable-baselines3) · MLP [256,256] · 88 维观测 / 9 动作</span></div>
+          <div class="row"><span class="k">环境</span><span class="v">Box2D 自行复刻 · Gymnasium 接口 · 多进程并行</span></div>
+          <div class="row"><span class="k">结果</span><span class="v">通关率 <em>100%</em> · 最快 <em>52.0s</em> · 比初版快 <em>2.5×</em></span></div>
+        </div>
+
+        <div class="stack"><span>Python</span><span>PPO</span><span>Box2D</span><span>Gymnasium</span><span>Selenium</span></div>
+        <div class="links">
+          <a href="https://github.com/GUAJIUKE/qwop-ai" target="_blank" rel="noopener">源码 / GitHub</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- 02 -->
+    <article class="work" data-tags="web ai">
+      <div class="w-top">
+        <span class="w-num">02</span>
+        <h3 class="w-title">CSP Explainer</h3>
+        <span class="w-kind">前端 / 脑机接口</span>
+      </div>
+      <p class="w-sub">把脑电领域常用的 CSP 算法，整理成一套可调参数的五页交互教程。</p>
+
+      <div class="w-body">
+        <p>运动想象分类基本绕不开 CSP，但学习过程并不轻松：资料要么直接给出协方差矩阵与广义特征值的推导，要么一句「调用 MNE 即可」带过，中间「它究竟在做什么」这一层往往被略过。</p>
+        <p>于是自己整理了一份。从脑电信号的形态讲起，逐页推进到 CSP 为何能区分两类信号，以及完整的处理流程。<strong>页面中的信号与矩阵均由浏览器实时计算</strong>，并非静态截图，调整参数后分布会同步变化——「原来是在寻找方差比最大的投影方向」这种理解，单看公式往往难以建立。</p>
+        <p>公式使用 MathJax，图表使用 Plotly，无后端依赖，直接部署在 GitHub Pages。</p>
+
+        <div class="data">
+          <div class="row"><span class="k">结构</span><span class="v">信号 → 协方差 → 空间滤波 → CSP 推导 → 完整流程</span></div>
+          <div class="row"><span class="k">交互</span><span class="v">前端实时计算，参数可调，图表同步更新</span></div>
+        </div>
+
+        <div class="stack"><span>原生 JS</span><span>Plotly</span><span>MathJax</span><span>GitHub Pages</span></div>
+        <div class="links">
+          <a class="live" href="https://guajiuke.github.io/csp-explainer/" target="_blank" rel="noopener">在线打开</a>
+          <a href="https://github.com/GUAJIUKE/csp-explainer" target="_blank" rel="noopener">源码 / GitHub</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- 03 -->
+    <article class="work" data-tags="web tool">
+      <div class="w-top">
+        <span class="w-num">03</span>
+        <h3 class="w-title">WMS 台账</h3>
+        <span class="w-kind">前端 / 业务工具</span>
+      </div>
+      <p class="w-sub">把仓储、设备与资产台账集中在一个网页中，数据保存在本机。</p>
+
+      <div class="w-body">
+        <p>起因是实际需要。物品数量增加后，用 Excel 管理逐渐力不从心；现成系统要么需要部署，要么需要注册账号并上传数据，于是决定自己实现一个。</p>
+        <p>最终完成八个模块：出入库、盘点、设备档案、维保记录、资产台账、二维码标签、导入导出与看板。<strong>数据全部存放在浏览器的 IndexedDB 中，没有后端。</strong>备份通过导出 Excel / CSV / JSON 完成，更换设备后可直接导回。</p>
+        <p>整体是一个 117KB 的 HTML 文件，未引入框架，看板图表由 SVG 手工绘制（为几张图额外引入 Chart.js 并不划算）。安装为 PWA 后可离线使用。</p>
+
+        <div class="data">
+          <div class="row"><span class="k">模块</span><span class="v">出入库 / 盘点 / 设备 / 维保 / 资产 / 二维码 / 导入导出 / 看板</span></div>
+          <div class="row"><span class="k">存储</span><span class="v">IndexedDB · Excel · CSV · JSON 双向</span></div>
+          <div class="row"><span class="k">体积</span><span class="v">单文件 <em>117KB</em> · 零依赖 · 可离线</span></div>
+        </div>
+
+        <div class="stack"><span>原生 JS</span><span>IndexedDB</span><span>PWA</span><span>SVG</span></div>
+        <div class="links">
+          <a class="live" href="https://guajiuke.github.io/wms/" target="_blank" rel="noopener">在线打开</a>
+          <a href="https://github.com/GUAJIUKE/wms" target="_blank" rel="noopener">源码 / GitHub</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- 04 -->
+    <article class="work" data-tags="ai web">
+      <div class="w-top">
+        <span class="w-num">04</span>
+        <h3 class="w-title">本地 AI 助手</h3>
+        <span class="w-kind">前端 / 大模型</span>
+      </div>
+      <p class="w-sub">模型在浏览器内运行，对话内容不离开本机。</p>
+
+      <div class="w-body">
+        <p>最初只是想验证：在不联网、不调用 API 的前提下，网页里能否运行一个可用的大模型。答案是可行的——WebLLM 将模型编译到 WebGPU 上，首次下载并缓存权重之后，离线也能正常对话。</p>
+        <p>随后补充了三种模式：<strong>本地模型</strong>（隐私优先，速度较慢）、<strong>云端 API</strong>（需要响应速度时使用）、<strong>Dify 工作流</strong>（对接自建知识库）。三者共用同一套界面，历史记录保存在本地。</p>
+        <p>实际做下来的体会是，本地运行模型的门槛低于预期，但首次加载的数 GB 权重与显存占用是实实在在的代价，会直接影响使用体验。这类取舍还是提前说明为好。</p>
+
+        <div class="data">
+          <div class="row"><span class="k">三种模式</span><span class="v">本地 WebLLM / 云端 API / Dify 工作流</span></div>
+          <div class="row"><span class="k">特点</span><span class="v">流式输出 · 历史本地存储 · 缓存后可离线</span></div>
+        </div>
+
+        <div class="stack"><span>WebLLM</span><span>WebGPU</span><span>Dify</span><span>PWA</span></div>
+        <div class="links">
+          <a class="live" href="https://guajiuke.github.io/ai-assistant/" target="_blank" rel="noopener">在线打开</a>
+          <a href="https://github.com/GUAJIUKE/ai-assistant" target="_blank" rel="noopener">源码 / GitHub</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- 05 -->
+    <article class="work" data-tags="web tool">
+      <div class="w-top">
+        <span class="w-num">05</span>
+        <h3 class="w-title">3D 打印成本管家</h3>
+        <span class="w-kind">前端 / 小工具</span>
+      </div>
+      <p class="w-sub">让 3D 打印的成本核算有据可依，而不是凭经验估算。</p>
+
+      <div class="w-body">
+        <p>常见报价往往只计算耗材，但实际成本还包括电费、机时、设备折旧与后处理人工。最容易被忽略的是<strong>废品率</strong>——打十件报废两件，这部分成本需要分摊到合格件上，不计入就会形成隐性亏损。</p>
+        <p>我把这些拆解成可填写的参数，常用耗材做了预设，计算完成后可生成报价单并保留历史记录，后续遇到类似需求可直接调用。同样是 PWA，支持离线使用，数据保存在本地。</p>
+
+        <div class="data">
+          <div class="row"><span class="k">成本项</span><span class="v">耗材 · 电费 · 机时 · 折旧 · 人工 · 废品率</span></div>
+          <div class="row"><span class="k">输出</span><span class="v">报价单 · 历史记录 · 参数预设</span></div>
+        </div>
+
+        <div class="stack"><span>原生 JS</span><span>PWA</span><span>LocalStorage</span></div>
+        <div class="links">
+          <a class="live" href="https://guajiuke.github.io/3dprint-cost/" target="_blank" rel="noopener">在线打开</a>
+          <a href="https://github.com/GUAJIUKE/3dprint-cost" target="_blank" rel="noopener">源码 / GitHub</a>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<div class="rule"></div>
+
+<section id="ai">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <h2>与 AI 协作的体会</h2>
+      <p class="sec-note">上面这些项目的代码，大部分是我与 AI 协作完成的。实际使用下来，它与「让 AI 直接写个网页」这种设想差别不小，以下几点都是走过弯路之后总结的，供参考。<span style="color:var(--dim)">（标题可点击折叠）</span></p>
+    </div>
+
+    <div class="notes">
+
+      <div class="note reveal">
+        <div>
+          <h3>门槛从「不会写」转移到了「没想清楚」</h3>
+          <div class="body">
+            <p>过去卡住我的多是语法、API 用法或报错信息，这些现在基本不再构成障碍。<strong>真正的难点变成了：我究竟想要什么。</strong></p>
+            <p>如果只说「做一个成本计算器」，得到的结果往往比较平庸；如果说明「单文件、无后端、可离线、耗材按克计价、废品率需要参与分摊」，产出基本就可以直接使用。<em>需求描述得越具体，结果越可用</em>。而能否描述具体，取决于自己对问题的理解深度，这一部分目前还无法交给 AI。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="note reveal">
+        <div>
+          <h3>它会认真回答问题，但不会提醒你问错了方向</h3>
+          <div class="body">
+            <p>QWOP 那次印象很深。我直接询问「训练太慢是否应该更换 GPU」，随后得到了一份相当完整的配置方案，从驱动到 CUDA 版本都列得清清楚楚。<strong>但全程没有提示我：是否先确认时间究竟消耗在哪里。</strong></p>
+            <p>后来实测发现瓶颈在浏览器渲染，与算力关系不大。如果当时直接照方案执行，大概率会白白投入好几天，最后还会困惑「为什么换了 GPU 也没有明显提升」。</p>
+            <p>现在我习惯多问一句：这个方向本身有没有可能是错的？是否还有我没有考虑到的可能性？它对这类问题的回答其实很有帮助，关键在于自己要先想到去问。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="note reveal">
+        <div>
+          <h3>它倾向于认同你的判断</h3>
+          <div class="body">
+            <p>当我说「我觉得应该这样改」，多数情况下会先得到一句肯定，然后迅速给出实现。思路正确时效率很高，思路有偏差时则相反——它会以同样的效率，把这条路一直走下去。</p>
+            <p>我的做法比较简单：<strong>做决定之前，先请它提出反对意见。</strong>「请指出这个方案中最关键的三个问题」，比「你觉得这样可行吗」有效得多。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="note reveal">
+        <div>
+          <h3>生成得越快，越需要克制</h3>
+          <div class="body">
+            <p>代码生成的成本很低，随之而来的风险是：不知不觉积累了一批自己并未真正理解的实现。一旦出现问题，面对的等于是一个陌生系统，排查成本可能高于自己从头编写。</p>
+            <p>因此我给自己设了几条约束：<strong>能不引入的依赖就不引入，能用单文件完成就不拆分，生成的每一段代码都要读一遍，并能说明它的作用。</strong>看不懂的部分直接删除重写，不留隐患。前面几个项目全部采用原生 JS、零依赖，有一半原因在此——并非不熟悉框架，而是希望半年之后自己仍然改得动。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="note reveal">
+        <div>
+          <h3>失败的尝试同样需要记录</h3>
+          <div class="body">
+            <p>与 AI 反复迭代有一个不太容易察觉的问题：它并不记得你上周试过什么。过几天再提「要不要让躯干前倾试试」，它依然会认真实现一遍——而这个方案三天前刚验证过，结果是慢了 19 秒。</p>
+            <p>所以现在失败的实验我都会写进 README，并附上<strong>失败原因的分析</strong>。QWOP 中「前倾反而更慢，因为这套控制不存在腾空相、本质是快走」的结论就是这样保留下来的。这类记录与其说是写给他人看的，<em>不如说是写给几天后的自己和 AI 看的</em>。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="note reveal">
+        <div>
+          <h3>真正困难的部分仍需自己判断</h3>
+          <div class="body">
+            <p>回头看，AI 主要节省的是实现环节的时间。它无法替代的是：判断瓶颈究竟在哪、哪些功能应当放弃、数据该留在用户本地还是放到服务端、众多参数中下一轮该调整哪一个。</p>
+            <p>这些都依赖对问题本身的理解。工具越强，这部分的权重反而越高——当编写代码不再是门槛，想没想清楚就成了主要差距。</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<div class="rule"></div>
+
+<section id="how" class="plain">
+  <div class="wrap">
+    <div class="sec-head reveal"><h2>几点习惯</h2></div>
+    <p class="reveal" style="margin-top:24px"><strong>优先不引入后端。</strong>并非排斥服务端，而是工具类应用中相当一部分确实不需要。数据保存在用户本机，无需账号体系，不涉及隐私顾虑，也没有服务器成本，一个链接即可分享使用。</p>
+    <p class="reveal"><strong>先测量，再优化。</strong>QWOP 的经历说明，仅凭直觉判断瓶颈，出错的概率相当高。</p>
+    <p class="reveal"><strong>做完的东西要能直接打开。</strong>README 写得再完整，也不如一个点开即用的链接直观。前面四个前端项目都部署在 GitHub Pages 上，无需克隆代码或配置环境。</p>
+    <p class="reveal"><strong>失败同样是结果。</strong>「这条路不通，原因是 XX」是有价值的信息，删掉就等于让踩过的坑失去意义。</p>
+  </div>
+</section>
+
+<div class="rule"></div>
+
+<section id="end" class="plain">
+  <div class="wrap">
+    <div class="sec-head reveal"><h2>结语</h2></div>
+    <p class="reveal" style="margin-top:24px">这几个项目都不是任务安排，而是自己觉得需要，便动手做了。过程中最有价值的往往不是最终跑通的那一刻，而是中途意识到「一开始的方向就有偏差」的时候——比如那个差点去配置 CUDA 的下午。</p>
+    <p class="reveal">代码都在 <a class="link" href="https://github.com/GUAJIUKE" target="_blank" rel="noopener">GitHub</a>，欢迎查阅，也欢迎指出其中的问题。</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="l">
+      GUAJIUKE<br>
+      <a href="https://github.com/GUAJIUKE" target="_blank" rel="noopener">github.com/GUAJIUKE</a>
+    </div>
+    <div class="r">
+      无埋点、无统计脚本<br>
+      单文件 · 纯静态
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 主题 */
+  var root = document.documentElement, tbtn = document.getElementById('theme');
+  var saved = null;
+  try{ saved = localStorage.getItem('pf-theme'); }catch(e){}
+  if(saved) root.setAttribute('data-theme', saved);
+  tbtn.addEventListener('click', function(){
+    var n = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', n);
+    try{ localStorage.setItem('pf-theme', n); }catch(e){}
+  });
+
+  /* 滚动进度 + 回顶显隐 */
+  var prog = document.getElementById('prog'), top = document.getElementById('top'), tick = false;
+  function onScroll(){
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    var p = h > 0 ? (window.scrollY / h) * 100 : 0;
+    prog.style.width = p + '%';
+    top.classList.toggle('show', window.scrollY > 600);
+    tick = false;
+  }
+  window.addEventListener('scroll', function(){
+    if(!tick){ window.requestAnimationFrame(onScroll); tick = true; }
+  }, {passive:true});
+  onScroll();
+  top.addEventListener('click', function(){ window.scrollTo({top:0, behavior:'smooth'}); });
+
+  /* 光标光晕 */
+  var glow = document.getElementById('cglow');
+  if(!reduce && window.matchMedia('(pointer:fine)').matches){
+    var gx=0, gy=0, cx=0, cy=0, on=false;
+    window.addEventListener('mousemove', function(e){
+      gx=e.clientX; gy=e.clientY;
+      if(!on){ on=true; glow.style.opacity='1'; }
+    }, {passive:true});
+    (function loop(){
+      cx += (gx-cx)*.075; cy += (gy-cy)*.075;
+      glow.style.transform = 'translate3d('+(cx-230)+'px,'+(cy-230)+'px,0)';
+      requestAnimationFrame(loop);
+    })();
+  }
+
+  /* 入场揭示 */
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, {threshold:.1, rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.work,.reveal').forEach(function(el){ io.observe(el); });
+
+  /* 条形图 */
+  var bio = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        e.target.querySelectorAll('.fill').forEach(function(f,i){
+          setTimeout(function(){ f.style.width = f.dataset.w + '%'; }, i*130);
+        });
+        bio.unobserve(e.target);
+      }
+    });
+  }, {threshold:.4});
+  document.querySelectorAll('.bars').forEach(function(el){ bio.observe(el); });
+
+  /* 数字滚动 */
+  var nio = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(!e.isIntersecting) return;
+      nio.unobserve(e.target);
+      var el = e.target, end = parseInt(el.dataset.num,10), sfx = el.dataset.suffix || '';
+      if(end === 0){ el.textContent = '0' + sfx; return; }
+      var t0 = null, dur = 950;
+      function step(ts){
+        if(!t0) t0 = ts;
+        var k = Math.min((ts-t0)/dur, 1);
+        el.textContent = Math.round(end * (1 - Math.pow(1-k,3))) + sfx;
+        if(k < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }, {threshold:.6});
+  document.querySelectorAll('.fact b').forEach(function(el){ nio.observe(el); });
+
+  /* 导航高亮 */
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav a'));
+  var secs = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  var sio = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(!e.isIntersecting) return;
+      var i = secs.indexOf(e.target);
+      links.forEach(function(a,j){ a.classList.toggle('on', j === i); });
+    });
+  }, {rootMargin:'-25% 0px -68% 0px'});
+  secs.forEach(function(s){ if(s) sio.observe(s); });
+
+  /* 项目筛选 */
+  var works = Array.prototype.slice.call(document.querySelectorAll('.work'));
+  document.querySelectorAll('.filter button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.filter button').forEach(function(b){ b.classList.remove('on'); });
+      btn.classList.add('on');
+      var f = btn.dataset.f;
+      works.forEach(function(w){
+        var hit = f === 'all' || (' '+w.dataset.tags+' ').indexOf(' '+f+' ') > -1;
+        w.classList.toggle('hide', !hit);
+        if(hit){ w.classList.remove('in'); void w.offsetWidth; w.classList.add('in'); }
+      });
+    });
+  });
+
+  /* 心得折叠 */
+  document.querySelectorAll('.note h3').forEach(function(h){
+    h.setAttribute('tabindex','0');
+    function toggle(){ h.closest('.note').classList.toggle('fold'); }
+    h.addEventListener('click', toggle);
+    h.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>
