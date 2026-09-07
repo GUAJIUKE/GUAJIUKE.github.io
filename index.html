@@ -296,7 +296,7 @@ footer a:hover{color:var(--red)}
     <p class="lede">🔧 工作流搭建在 <em class="hlr">Dify</em> 上，边学习边完善，仍在持续开发中。</p>
 
     <div class="facts">
-      <div class="fact"><b data-num="5">0</b><span>个项目</span></div>
+      <div class="fact"><b data-num="7">0</b><span>个项目</span></div>
       <div class="fact"><b data-num="4">0</b><span>个可在线访问</span></div>
       <div class="fact"><b data-num="40" data-suffix="×">0</b><span>训练提速</span></div>
       <div class="fact"><b data-num="0">0</b><span>服务器依赖</span></div>
@@ -319,7 +319,7 @@ footer a:hover{color:var(--red)}
       <h2>项目</h2>
       <p class="sec-note">按投入时间排序。ERP 与 QWOP 投入最多，其余多为日常需要或学习整理时补出来的小工具与教程。</p>
       <div class="filter">
-        <button class="on" data-f="all">全部 · 6</button>
+        <button class="on" data-f="all">全部 · 7</button>
         <button data-f="ai">AI / 算法</button>
         <button data-f="web">前端</button>
         <button data-f="tool">小工具</button>
@@ -328,9 +328,35 @@ footer a:hover{color:var(--red)}
     </div>
 
     <!-- 01 -->
-    <article class="work" data-tags="full web">
+    <article class="work" data-tags="ai full web">
       <div class="w-top">
         <span class="w-num">01</span>
+        <h3 class="w-title">Enterprise Risk Analyst Agent</h3>
+        <span class="w-kind">AI Agent / 全栈 Demo</span>
+      </div>
+      <p class="w-sub">企业风险分析 Agent：把 LLM 决策、工具执行、RAG 检索、财务计算的每一步都摊开给你看的全栈 Demo。</p>
+
+      <div class="w-body">
+        <p>面向「企业综合风险分析并生成结构化报告」的 Agent 工程示范。模型通过 <strong>OpenAI 原生多轮 tool_calls 协议</strong>自主决策：先查知识库、取财务数据、算偿债指标、检索风险事件，最后调用报告生成器收口——每一轮思考与工具返回都实时流到前端，而不是等一个「黑盒答案」。</p>
+        <p>这个项目刻意把三件容易被糊弄的事做成显式演示：<strong>过程真实</strong>——工具输入输出、RAG 余弦相似度、财务指标 Python 计算全部是真实运行时数据；<strong>数据不可伪造</strong>——报告所需前序结果由主循环 context injection 注入，模型无法用编造值覆盖；<strong>回归可度量</strong>——Eval 按 required / allowed / forbidden 计算 Recall / Precision / F1，覆盖「不存在的企业」「概念问答」等边界用例。</p>
+
+        <div class="data">
+          <div class="row"><span class="k">链路</span><span class="v">LLM 决策 → Tool Router（5 工具）→ RAG / Python 计算 / 规则引擎 → SSE 流式 → 双屏演示台</span></div>
+          <div class="row"><span class="k">技术</span><span class="v">React · TypeScript · FastAPI · OpenAI 兼容协议（内置 Mock 可离线跑）· 本地向量检索</span></div>
+          <div class="row"><span class="k">质量</span><span class="v">Eval <em>10</em> 用例 · Required Recall <em>100%</em> · Precision / F1 <em>100%</em> · 含 4 边界用例</span></div>
+        </div>
+
+        <div class="stack"><span>React</span><span>TypeScript</span><span>FastAPI</span><span>SSE</span><span>RAG</span><span>Tool Calling</span><span>Mock Mode</span></div>
+        <div class="links">
+          <a href="https://github.com/GUAJIUKE/enterprise-risk-agent" target="_blank" rel="noopener">源码 / GitHub</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- 02 -->
+    <article class="work" data-tags="full web">
+      <div class="w-top">
+        <span class="w-num">02</span>
         <h3 class="w-title">Manufacturing ERP Lite</h3>
         <span class="w-kind">全栈 / 业务系统</span>
       </div>
@@ -354,10 +380,10 @@ footer a:hover{color:var(--red)}
       </div>
     </article>
 
-    <!-- 02 -->
+    <!-- 03 -->
     <article class="work" data-tags="ai">
       <div class="w-top">
-        <span class="w-num">02</span>
+        <span class="w-num">03</span>
         <h3 class="w-title">QWOP-AI</h3>
         <span class="w-kind">Python / 强化学习</span>
       </div>
@@ -394,10 +420,10 @@ footer a:hover{color:var(--red)}
       </div>
     </article>
 
-    <!-- 03 -->
+    <!-- 04 -->
     <article class="work" data-tags="web ai">
       <div class="w-top">
-        <span class="w-num">03</span>
+        <span class="w-num">04</span>
         <h3 class="w-title">CSP Explainer</h3>
         <span class="w-kind">前端 / 脑机接口</span>
       </div>
@@ -421,10 +447,10 @@ footer a:hover{color:var(--red)}
       </div>
     </article>
 
-    <!-- 04 -->
+    <!-- 05 -->
     <article class="work" data-tags="web tool">
       <div class="w-top">
-        <span class="w-num">04</span>
+        <span class="w-num">05</span>
         <h3 class="w-title">WMS 台账</h3>
         <span class="w-kind">前端 / 业务工具</span>
       </div>
@@ -449,10 +475,10 @@ footer a:hover{color:var(--red)}
       </div>
     </article>
 
-    <!-- 05 -->
+    <!-- 06 -->
     <article class="work" data-tags="ai web">
       <div class="w-top">
-        <span class="w-num">05</span>
+        <span class="w-num">06</span>
         <h3 class="w-title">本地 AI 助手</h3>
         <span class="w-kind">前端 / 大模型</span>
       </div>
@@ -476,10 +502,10 @@ footer a:hover{color:var(--red)}
       </div>
     </article>
 
-    <!-- 06 -->
+    <!-- 07 -->
     <article class="work" data-tags="web tool">
       <div class="w-top">
-        <span class="w-num">06</span>
+        <span class="w-num">07</span>
         <h3 class="w-title">3D 打印成本管家</h3>
         <span class="w-kind">前端 / 小工具</span>
       </div>
