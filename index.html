@@ -317,19 +317,47 @@ footer a:hover{color:var(--red)}
   <div class="wrap">
     <div class="sec-head reveal">
       <h2>项目</h2>
-      <p class="sec-note">按投入时间排序。前两个投入较多，后三个源于日常需要，属于「缺一个小工具，就补一个」。</p>
+      <p class="sec-note">按投入时间排序。ERP 与 QWOP 投入最多，其余多为日常需要或学习整理时补出来的小工具与教程。</p>
       <div class="filter">
-        <button class="on" data-f="all">全部 · 5</button>
+        <button class="on" data-f="all">全部 · 6</button>
         <button data-f="ai">AI / 算法</button>
         <button data-f="web">前端</button>
         <button data-f="tool">小工具</button>
+        <button data-f="full">全栈 / 业务</button>
       </div>
     </div>
 
     <!-- 01 -->
-    <article class="work" data-tags="ai">
+    <article class="work" data-tags="full web">
       <div class="w-top">
         <span class="w-num">01</span>
+        <h3 class="w-title">Manufacturing ERP Lite</h3>
+        <span class="w-kind">全栈 / 业务系统</span>
+      </div>
+      <p class="w-sub">前后端分离的制造企业采购与库存协同系统，把「需求 → 下单 → 收货 → 记账」跑成一条完整业务闭环。</p>
+
+      <div class="w-body">
+        <p>面向小型研发制造企业的备料与库存管理。它不追求大而全的功能面，而是把真实场景中最容易被做坏的部分做扎实：<strong>单据状态机严格约束流转路径，越权与超量操作在服务端被权限与约束双重拦截</strong>。从采购申请提交、主管审批、采购订单，到分批收货、库存过账与盘点，整条链路都能在系统里走通。</p>
+        <p>库存过账采用 append-only 流水并统一行锁顺序以规避死锁；后加入的盘点功能以「库存快照 + 事件/状态双守卫」保证审批后任何并发入库都无法悄然改变账实。这套项目全程由测试护航——后端 <span class="hlr">262 项测试</span>全部通过。</p>
+
+        <div class="data">
+          <div class="row"><span class="k">闭环</span><span class="v">采购申请 → 审批 → 采购订单 → 收货 → 库存 · 支持冲销 / 盘点 / 角色隔离看板</span></div>
+          <div class="row"><span class="k">技术</span><span class="v">FastAPI · MySQL 8 · Vue3 · Element Plus · ECharts · Docker</span></div>
+          <div class="row"><span class="k">质量</span><span class="v">后端 <em>262</em> Pytest · 前端 Vitest · Alembic 迁移 · CI 就绪</span></div>
+        </div>
+
+        <div class="stack"><span>FastAPI</span><span>SQLAlchemy</span><span>MySQL</span><span>Vue3</span><span>TypeScript</span><span>Element Plus</span><span>Pytest</span></div>
+        <div class="links">
+          <a class="live" href="https://guajiuke.github.io/manufacturing-erp-lite/" target="_blank" rel="noopener">在线打开 · Showcase</a>
+          <a href="https://github.com/GUAJIUKE/manufacturing-erp-lite" target="_blank" rel="noopener">源码 / GitHub</a>
+        </div>
+      </div>
+    </article>
+
+    <!-- 02 -->
+    <article class="work" data-tags="ai">
+      <div class="w-top">
+        <span class="w-num">02</span>
         <h3 class="w-title">QWOP-AI</h3>
         <span class="w-kind">Python / 强化学习</span>
       </div>
@@ -366,10 +394,10 @@ footer a:hover{color:var(--red)}
       </div>
     </article>
 
-    <!-- 02 -->
+    <!-- 03 -->
     <article class="work" data-tags="web ai">
       <div class="w-top">
-        <span class="w-num">02</span>
+        <span class="w-num">03</span>
         <h3 class="w-title">CSP Explainer</h3>
         <span class="w-kind">前端 / 脑机接口</span>
       </div>
@@ -393,10 +421,10 @@ footer a:hover{color:var(--red)}
       </div>
     </article>
 
-    <!-- 03 -->
+    <!-- 04 -->
     <article class="work" data-tags="web tool">
       <div class="w-top">
-        <span class="w-num">03</span>
+        <span class="w-num">04</span>
         <h3 class="w-title">WMS 台账</h3>
         <span class="w-kind">前端 / 业务工具</span>
       </div>
@@ -421,10 +449,10 @@ footer a:hover{color:var(--red)}
       </div>
     </article>
 
-    <!-- 04 -->
+    <!-- 05 -->
     <article class="work" data-tags="ai web">
       <div class="w-top">
-        <span class="w-num">04</span>
+        <span class="w-num">05</span>
         <h3 class="w-title">本地 AI 助手</h3>
         <span class="w-kind">前端 / 大模型</span>
       </div>
@@ -448,10 +476,10 @@ footer a:hover{color:var(--red)}
       </div>
     </article>
 
-    <!-- 05 -->
+    <!-- 06 -->
     <article class="work" data-tags="web tool">
       <div class="w-top">
-        <span class="w-num">05</span>
+        <span class="w-num">06</span>
         <h3 class="w-title">3D 打印成本管家</h3>
         <span class="w-kind">前端 / 小工具</span>
       </div>
