@@ -21,6 +21,7 @@ export function buildConcepts(api) {
   const menus=[];let drawer;
   // Conversion happens before batching. All paths, highlights and drawings use the same coordinates.
   for(const {id} of concepts) {
+    if(api.only && api.only!==id)continue;
     const groups = [];
     const branch = (base,part)=>{
       const root=new THREE.Group();root.name=id+'-'+part;groups.push(root);base.add(root);return root;
@@ -36,6 +37,7 @@ export function buildConcepts(api) {
         const line=(pts,r,m)=>tube(route(pts.map(P),.008),r/1000,m);
         const torus=(x,y,z,r,t,m)=>add(new THREE.TorusGeometry(r/1000,t/1000,6,64).rotateX(Math.PI/2).translate(...P([x,y,z])),m);
         const flow=(pts,kind,r=4,trace=false)=>{
+          api.record?.(pts,kind,r,trace,root===bank?'bank':root===link?'links':'core');
           const path=route(pts.filter((p,i)=> !i || p.some((v,j)=>v!==pts[i-1][j])).map(P),.008);
           const m=kind==='gas'?violet:kind==='oil'?oil:cold;
           if(!trace)tube(path,r/1000,m);
@@ -105,7 +107,7 @@ export function buildConcepts(api) {
       function lineTurn(a,b1,b2,e){
         c(a,b1,2.6,copper);c(b1,b2,2.6,copper);c(b2,e,2.6,copper);
       }
-      flow([[start,hi,z],[start,hi-6,z],[start,hi-6,z+d/2-2],[end,hi-6,z+d/2-2],[end,hi-6,z],[end,lo,z]],'gas',3,true);
+      flow([[start,hi,z],[start,hi-6,z],[start,hi-6,z+d/2-5],[end,hi-6,z+d/2-5],[end,hi-6,z],[end,lo,z]],'gas',3,true);
     }
     // Hydraulic boundaries common to the seven modules.
     let oilIn,oilOut,feed,exit,entry,drain;
@@ -157,8 +159,8 @@ export function buildConcepts(api) {
           if(x<340)for(const dx of [11,15])b(x+dx,84,36,1.5,12,85,fin);
         }
         for(const y of [33,75])c([60,y,91],[340,y,91],5,y<50?cold:violet);
-        flow([feed,[172,33,91],[172,75,91],exit],'water',4,true);
-        flow([oilIn,[28,44,81],[372,44,81],oilOut],'oil',4,true);
+        flow([feed,[172,33,91],[172,33,3],[172,75,3],[172,75,91],exit],'water',4,true);
+        flow([oilIn,[28,44,36],[28,44,-10],[372,44,-10],[372,44,36],oilOut],'oil',4,true);
       });
     }
     if(staged){
@@ -172,7 +174,7 @@ export function buildConcepts(api) {
         for(let i=0;i<8;i++)b(280,59,-51+i*15,180,5,8,cyan);
         c([193,61,-51],[193,61,56],6,cold);c([373,61,-51],[373,61,56],6,violet);
         b(274,44,66,177,4,3,gold);
-        flow([oilIn,[25,28,65],[373,28,65],oilOut],'oil',5,true);
+        flow([oilIn,[25,29,0],[373,29,0],oilOut],'oil',5,true);
         flow([feed,[193,61,54],[373,61,54],exit],'water',4,true);
       });
       draw(bank,a=>{
@@ -202,14 +204,15 @@ export function buildConcepts(api) {
           for(const z of [-87,87])b((toe+tip)/2,72,z,145,29,4,iron,angle);
           for(const z of [-78,-53,-26,0,26,53,78])c([toe,18,z],[tip,126,z],3.4,copper);
           c([toe,18,-88],[toe,18,88],7,cold);c([tip,126,-88],[tip,126,88],8,violet);
-          flow([exit,[200,108,0],[tip,126,0]],'gas',5);
-          flow([[tip,126,0],[tip,126,83],[toe,18,83]],'gas',4,true);
-          flow([[toe,18,83],[toe,9,95],[320,9,95],ret],'water',4);
+          flow([exit,[200,126,0],[tip,126,0]],'gas',5);
+          flow([[tip,126,0],[tip,126,78],[toe,18,78],[toe,18,83]],'gas',4,true);
+          flow([[toe,18,83],[toe,9,95]],'water',4);
         }
       });
     }
+    if(wing)draw(link,({flow})=>flow([[117,9,95],[283,9,95],[320,9,95],ret],'water',4));
     if(circular){
-      oilIn=[175,9,30];oilOut=[225,9,30];feed=[160,11,0];exit=[240,101,0];
+      oilIn=[175,9,30];oilOut=[225,9,30];feed=[158,11,0];exit=[242,101,0];
       entry=[290,101,0];drain=[290,17,0];
       draw(core,({b,c,line,flow,torus})=>{
         c([200,10,0],[200,99,0],39,copper,56);
@@ -222,7 +225,7 @@ export function buildConcepts(api) {
         }
         line(helix,4.7,cyan);
         flow(helix,'water',4.6,true);
-        flow([oilIn,[175,23,33],[175,88,33],[225,88,33],[225,23,33],oilOut],'oil',4);
+        flow([oilIn,[175,23,0],[175,88,0],[225,88,0],[225,23,0],oilOut],'oil',4);
       });
       draw(bank,({b,torus,c,flow})=>{
         for(let i=0;i<84;i++){
@@ -270,7 +273,7 @@ export function buildConcepts(api) {
       draw(link,({flow})=>{
         flow([feed,[45,69,-10],[45,69,-19],[223,69,-19],[223,69,-10],[223,55,-10]],'water',4);
         flow([[177,82,-10],exit],'gas',5);
-        flow([oilIn,[25,24,94],[375,24,94],oilOut],'oil',5,true);
+        flow([oilIn,oilOut],'oil',5,true);
       });
     }
     draw(link,({flow,c})=>{

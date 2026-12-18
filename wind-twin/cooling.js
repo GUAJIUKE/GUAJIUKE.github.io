@@ -1,7 +1,7 @@
-import {oilLines} from './oil-lines.js';
+import {oilLines} from './oil-lines.js?v=hoses2';
 import {pumpCabinet,cabinetView,refrigerantLines} from './pump-cabinet.js';
-import {buildInside,compactScale,compactOffset} from './inside.js';
-import {concepts,buildConcepts} from './concepts.js';
+import {buildInside,compactScale,compactOffset} from './inside.js?v=hoses2';
+import {concepts,buildConcepts} from './concepts.js?v=hoses2';
 import * as THREE from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 
@@ -9,7 +9,7 @@ export const coolingViews = {
   'cooling-evaporator': { eye: [.480,21.55,.391], at: [.367,21.321,.027] },
   'cooling-receiver': cabinetView,
   'cooling-direct':{eye:[.538,21.244,.751],at:[.395,21.061,.122],cutaway:true},
-  'cooling-oil':{eye:[.568,21.105,.807],at:[.498,20.919,.155],cutaway:true},
+  'cooling-oil':{eye:[.942,21.425,.488],at:[.448,21.008,.094],cutaway:true},
   'cooling-condenser': { eye: [.283,21.785,.21], at: [.367,21.323,.025] },
   'cooling-layout': { eye: [.64,21.581,1.30], at: [.60,21.043,.025], cutaway: true },
 };
@@ -28,7 +28,7 @@ export function coolingTour(mode,design='staged',layout='roof') {
         '新总成替换旧风扇、风道和油冷器。合盖可见顶部风机，开盖查看冷凝排。', anchor:stock ? [.235,21.275,.025] : [.367,21.378,.027] },
     { view:'cooling-layout', title:'冷却系统布置', marker:stock ? '原机风冷' : '齿轮箱上方',
       hint:stock ? '轮毂在左，空气从舱外进入原风道。切换工况可对比改装位置。' :
-        '白色过滤器顶接管沿齿轮箱侧上翻至舱顶总成，回油管和两根氟管沿黄色底座内侧布置。', anchor:[.286,21.148,.086] },
+        '泵滤组件侧口接热油软管，冷却后的油沿齿轮箱上方回到箱体。两根氟管单独接入泵柜。', anchor:[.286,21.148,.086] },
   ];
   const parts = [
     ...(stock ? [{ id:'air', label:'原风扇与油冷器', view:'cooling-evaporator' }] : []),
@@ -44,13 +44,13 @@ export function coolingTour(mode,design='staged',layout='roof') {
       hint:'支架从齿轮箱两侧托起换热芯体和冷凝排。下方为减振座，上方软接风道通往舱顶。',anchor:[.26,21.14,.102]});
     Object.assign(steps[2],{title:'舱外双风机',marker:'舱顶抽风',
       hint:'室外空气从后侧百叶进入，经过舱内芯体，由独立固定在舱顶的双风机向上排出。',anchor:[.26,21.266,.027]});
-    Object.assign(steps[3],{hint:'白色过滤器顶接管从接线盒下方直达芯体底部。回油管和氟管沿底座内侧走线，避开走道。'});
+    Object.assign(steps[3],{hint:'进油软管贴近箱体侧面，回油软管沿上方接回齿轮箱。氟管沿底座内侧通往泵柜。'});
     parts.find(p=>p.id==='condenser').view='cooling-evaporator';
     parts.splice(1,0,{id:'carrier',label:'支架、风道与双风机',view:'cooling-evaporator'});
   }
-  steps.push({view:'cooling-oil',title:'底座内侧管路',marker:'回油管',
-    hint:stock?'黄色回油管从齿轮箱侧面下行，穿过支座下方的空隙。':'黄色回油管在上，两根青色氟管在下。退出此视角可恢复底座和走道板。',
-    anchor:[.329,20.799,.146]});
+  steps.push({view:'cooling-oil',title:'上部回油软管',marker:'上部回油口',
+    hint:'沿黄色箭头从冷却器追踪至齿轮箱上部侧口。下部粗软管接油泵，橙色箭头表示吸油与供油方向。',
+    anchor:[.575,20.99,.102]});
   return { steps, parts };
 }
 
@@ -106,7 +106,7 @@ export function prepareRoofPenetrations(materials) {
   return (enabled,inside=false) => { opened.value = enabled; ducts.value=inside; };
 }
 
-function batch(group, draw) {
+export function batch(group, draw) {
   const parts = new Map();
   const add = (geometry, finish) => {
     if (!parts.has(finish)) parts.set(finish, []);
@@ -138,7 +138,7 @@ function batch(group, draw) {
   }
 }
 
-function route(points, corner = 0.024) {
+export function route(points, corner = 0.024) {
   const knots = points.map(V);
   const curve = new THREE.CurvePath();
   let from = knots[0];
@@ -192,7 +192,7 @@ export function buildCooling(originalCooling=[]) {
   const tankFinish = material(0xa1b9b9, .34);
   const seam = material(0x405359, .30);
   const braze = material(0xb67c42, .41);
-  const oilHot = material(0xa96725, .37);
+  const oilHot = material(0x343636, .08);
   const oilCool = material(0xb7a256, .38);
   const vapor = material(0x8065a3, .36);
   const liquid = material(0x318f9f, .37);

@@ -1,9 +1,9 @@
-import {insideViews} from './inside.js';
-import {concepts} from './concepts.js';
+import {insideViews} from './inside.js?v=hoses2';
+import {concepts} from './concepts.js?v=hoses2';
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { DRACOLoader } from './vendor/loaders/DRACOLoader.js';
-import { prepareTurbine, setTransparency, turbines } from './turbines.js?v=test-name1';
+import { prepareTurbine, setTransparency, turbines } from './turbines.js?v=hoses2';
 import { createTour } from './tour.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -124,7 +124,7 @@ let lastQualityChange = 0;
 let mode = 'orbit';
 let wantedFov = 48;
 let focusDistance = 1;
-let dragDistance = 0;
+let dragDistance = 0, refocus = false;
 let currentView;
 let transition;
 let precision = false;
@@ -196,18 +196,18 @@ function updateCamera(time) {
   invalidate();
 }
 
-function getCenterAnchor(fallbackDistance) {
+function getCenterAnchor(fallbackDistance,ndc=screenCenter) {
   camera.updateMatrixWorld();
   active.group.updateMatrixWorld(true);
   centerRay.near = 0.025;
   centerRay.far = 180;
-  centerRay.setFromCamera(screenCenter, camera);
+  centerRay.setFromCamera(ndc, camera);
   const visibleMeshes = [];
   active.group.traverseVisible(object => {
     if (object.isMesh && !object.userData.ignoreCameraAnchor && object.material.visible !== false && object.material.opacity >= 0.15) visibleMeshes.push(object);
   });
   const hit = centerRay.intersectObjects(visibleMeshes, false)[0];
-  return hit ? anchor.copy(hit.point) : centerRay.ray.at(fallbackDistance, anchor);
+  return hit ? anchor.copy(hit.point) : ndc===screenCenter ? centerRay.ray.at(fallbackDistance, anchor) : null;
 }
 
 function fitDistance(points) {
@@ -233,17 +233,15 @@ function reset() {
 function selectView(name) {
   if (currentView === name) return;
   currentView = name;
-  const oil=name==='cooling-oil'||(!name&&active?.serviceDeck?.[0]?.visible===false), cabinet=name==='cooling-receiver';
-  if(name){
-    for(const deck of active?.serviceDeck||[])deck.visible=!oil;
-    if(active?.bedplate)setTransparency(active.bedplate,oil?86:0);
-  }
-  $('[data-view="cooling-oil"]').textContent=oil?'恢复底座':'内侧管路';
+  if(name&&active?.junctions)setTransparency(active.junctions,name==='cooling-oil'?91:0);
+  const oil=name==='cooling-oil'||(!name&&$('#viewport').classList.contains('top-return')), cabinet=name==='cooling-receiver';
+  $('#viewport').classList.toggle('top-return',oil);
+  $('[data-view="cooling-oil"]').textContent=oil?'返回总览':'上部回油';
   $('#cabinet-focus').setAttribute('aria-pressed',String(cabinet));
   const direct = name==='cooling-direct';
   $('#oil-note').hidden=!(oil||cabinet||direct);
-  $('#oil-note').textContent=direct?'橙色进油管从白色过滤器顶部接出，经接线盒下方直达散热器。顶盖接头为改装示意。':
-    oil?'底座已透视，走道板已隐藏。黄色回油管沿底座内侧接至黑色泵组，改装时两根青色氟管从支座下方通往泵柜。':'两根氟管从柜体左下方接入，沿柜内左壁连接泵后过滤回路和储液罐。表针仅作示意。';
+  $('#oil-note').textContent=direct?'粗软管由箱体下部接至油泵。热油从泵滤组件侧口经橙色箭头软管沿箱体上行。':
+    oil?'接线盒已淡化。黄色箭头沿箱体上方返回齿轮箱上部侧口。箱内分配油道见系统剖视，接口与流向为示意。':'两根氟管从柜体左下方接入，沿柜内左壁连接泵后过滤回路和储液罐。表针仅作示意。';
   active?.cooling?.setSaddleView(name==='cooling-saddle');
   $('#view-saddle').textContent=name==='cooling-saddle'?'返回芯体':'看支架';
   $('#view-fans').textContent=name==='cooling-condenser'?'返回舱内':'看舱外风机';
@@ -292,7 +290,8 @@ function goToView(name, animate = true) {
   tour.setStep(name);
   const isOverview = name === 'overview';
   const isExterior = name === 'tower-name' || name === 'nacelle-name';
-  mode = (isOverview || isExterior) ? 'orbit' : 'walk';
+  mode = (isOverview || isExterior || isCoolingView || name==='drive') ? 'orbit' : 'walk';
+  dragDistance = 0; refocus = false;
   precision = !isOverview && !isExterior;
   camera.fov = wantedFov = (isOverview || isExterior) ? 48 : (name === 'nacelle' || name === 'tower' ? 76 : 62);
   camera.updateProjectionMatrix();
@@ -321,6 +320,7 @@ function goToView(name, animate = true) {
     yaw = spherical.theta;
     pitch = spherical.phi;
     focusDistance = spherical.radius;
+    if(mode==='orbit'){target.fromArray(view.at);distance=wantedDistance=focusDistance;}
     if (name === 'drive' || view.cutaway) nacelleSlider.value = '100';
     else if (isCoolingView) nacelleSlider.value = '0';
     if(name==='cooling-evaporator'&&!stock&&active.cooling?.layout==='inside')nacelleSlider.value='89';
@@ -333,7 +333,7 @@ function goToView(name, animate = true) {
 }
 
 function setMode(next) {
-  if (!active || next === mode) return;
+  if (!active || next === mode || transition) return;
   transition = null;
   clearMovement();
   if (next === 'walk') {
@@ -342,13 +342,15 @@ function setMode(next) {
     precision = eye.y > 16 && Math.hypot(eye.x, eye.z) < 5;
   } else {
     releasePointer();
-    target.copy(getCenterAnchor(focusDistance));
+    camera.getWorldDirection(offset);
+    if(refocus)target.copy(getCenterAnchor(focusDistance));
+    else target.copy(camera.position).addScaledVector(offset,focusDistance);
+    refocus=false;
     distance = wantedDistance = target.distanceTo(camera.position);
   }
   mode = next;
-  camera.fov = wantedFov = mode === 'walk' ? 62 : 48;
-  camera.updateProjectionMatrix();
-  selectView(null);
+  dragDistance=0;
+  wantedFov = camera.fov;
   syncMode();
   updateCamera();
 }
@@ -498,22 +500,21 @@ async function show(id) {
 function zoom(factor) {
   if (!active || transition) return;
   selectView(null);
-  if (mode === 'orbit') wantedDistance = THREE.MathUtils.clamp(wantedDistance * factor, 0.12, 180);
+  if (mode === 'orbit') wantedDistance = THREE.MathUtils.clamp(wantedDistance * factor, 0.014, 180);
   else wantedFov = THREE.MathUtils.clamp(wantedFov * factor, 30, 85);
   wake();
 }
 
 function rotate(dx, dy, drag = false) {
   if (!active || transition) return;
-  if (drag && !dragDistance) {
-    const center = getCenterAnchor(mode === 'orbit' ? distance : focusDistance);
-    dragDistance = camera.position.distanceTo(center);
-    if (mode === 'orbit') {
-      target.copy(center);
-      distance = wantedDistance = dragDistance;
-    }
+  // Keep the same world pivot across drags, including zoom and animated geometry.
+  if (drag && mode==='walk' && !dragDistance) {
+    if(refocus) {getCenterAnchor(focusDistance); refocus=false;}
+    else {camera.getWorldDirection(offset);anchor.copy(camera.position).addScaledVector(offset,focusDistance);}
+    dragDistance=camera.position.distanceTo(anchor);
   }
-  const sensitivity = mode === 'walk' ? 0.0032 : 0.007;
+  if(!drag&&mode==='walk')refocus=true;
+  const sensitivity = (mode==='walk' ? .0032 : .0048)*Math.min(1,camera.fov/48);
   yaw -= dx * sensitivity;
   pitch = THREE.MathUtils.clamp(pitch - dy * sensitivity, 0.05, Math.PI - 0.05);
   if (drag && mode === 'walk') {
@@ -550,6 +551,7 @@ function setMoveVector(vector, forward, right, vertical) {
 }
 
 function moveBy(vector) {
+  if(mode==='walk'){refocus=true;dragDistance=0;}
   const position = mode === 'walk' ? eye : target;
   position.add(vector);
   position.x = THREE.MathUtils.clamp(position.x, -104, 104);
@@ -560,7 +562,7 @@ function moveBy(vector) {
 }
 
 function walkSpeed() {
-  if (mode === 'orbit') return THREE.MathUtils.clamp(distance * 0.36, 0.4, 13);
+  if (mode === 'orbit') return THREE.MathUtils.clamp(distance * 0.48, 0.045, 13);
   return precision ? 0.55 : 3.8;
 }
 
@@ -667,6 +669,15 @@ canvas.addEventListener('wheel', event => {
   zoom(Math.exp(THREE.MathUtils.clamp(steps, -230, 230) * 0.0023));
 }, { passive: false });
 
+canvas.addEventListener('dblclick',event=>{
+  if(!active||transition||document.pointerLockElement)return;
+  const b=canvas.getBoundingClientRect();
+  const hit=getCenterAnchor(1,new THREE.Vector2(2*(event.clientX-b.left)/b.width-1,1-2*(event.clientY-b.top)/b.height));
+  if(!hit)return;
+  target.copy(hit);spherical.setFromVector3(offset.copy(camera.position).sub(target));
+  yaw=spherical.theta;pitch=spherical.phi;distance=wantedDistance=spherical.radius;
+  dragDistance=0;refocus=false;mode='orbit';clearMovement();selectView(null);syncMode();updateCamera();
+});
 canvas.addEventListener('pointerdown', event => {
   if (!active || document.pointerLockElement === canvas || (event.button !== 0 && event.pointerType === 'mouse')) return;
   canvas.setPointerCapture(event.pointerId);
@@ -776,7 +787,7 @@ $('#reset').addEventListener('click', reset);
 $('#retry').addEventListener('click', () => show(requested));
 for (const button of viewButtons) button.addEventListener('click', () => {
   const view = button.dataset.view;
-  const restore = view === 'cooling-oil' && active?.serviceDeck?.[0]?.visible === false;
+  const restore = view === 'cooling-oil' && $('#viewport').classList.contains('top-return');
   goToView(restore ? 'cooling-layout' : view);
 });
 for (const button of modeButtons) button.addEventListener('click', () => setMode(button.dataset.mode));
@@ -785,6 +796,10 @@ doorSwitch.addEventListener('change', () => invalidate());
 function updateConcept(){
   const c=active?.cooling;if(!c)return;
   const item=concepts.find(k=>k.id===c.design);
+  const link=$('#system-link');
+  link.href='./systems/'+item.id+'.html?layout='+c.layout;
+  $('#quick-system').href=link.href;$('#quick-system').hidden=c.mode==='stock';
+  link.textContent='3D 系统剖视　'+item.no+' '+item.name+'　↗';
   const stock=c.mode==='stock';
   const inside=c.layout==='inside';
   for(const b of document.querySelectorAll('[data-install]'))b.setAttribute('aria-pressed',String(!stock&&b.dataset.install===c.layout));

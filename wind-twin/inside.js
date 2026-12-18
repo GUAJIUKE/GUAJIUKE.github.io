@@ -1,4 +1,4 @@
-import {oilLines} from './oil-lines.js';
+import {oilLines} from './oil-lines.js?v=hoses2';
 import {refrigerantLines} from './pump-cabinet.js';
 // The fan deck, housing and cooler sit on different structures. Dimensions are
 // measured in the normalized scene of turbine A, not fabrication dimensions.
@@ -9,7 +9,7 @@ const port=([x,y,z])=>[.163+sx*x/1000,21.104+sy*y/1000,.027+sz*z/1000];
 export const insideViews = {
   'cooling-evaporator':{eye:[.447,21.314,.342],at:[.26,21.145,.028],cutaway:true},
   'cooling-condenser':{eye:[.409,21.521,-.286],at:[.26,21.24,-.013]},
-  'cooling-direct':{eye:[.525,21.195,.68],at:[.397,20.99,.138],cutaway:true},
+  'cooling-direct':{eye:[.687,21.126,.698],at:[.435,20.959,.138],cutaway:true},
   'cooling-saddle':{eye:[.167,21.058,.304],at:[.295,21.07,.023],cutaway:true},
 };
 export function buildInside({THREE,batch,material,makeFan,pipe,fans,carrier,indoorPipes,stream,oilHot,oilCool,liquid,braze}) {

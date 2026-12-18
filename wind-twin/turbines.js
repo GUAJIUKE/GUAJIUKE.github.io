@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
-import { buildCooling, coolingViews, fitAirIntake, prepareRoofPenetrations } from './cooling.js';
+import { buildCooling, coolingViews, fitAirIntake, prepareRoofPenetrations } from './cooling.js?v=hoses2';
 import { shellMaps } from './neutral.js?v=test-name1';
 
 export const turbines = {
@@ -274,9 +274,8 @@ export function prepareTurbine(model, id) {
   const panels = makePartGroup(group, cover.panels);
   const tower = makePartGroup(group, cover.tower);
   const bearings = makePartGroup(group, config.bearings.map(findPart).filter(Boolean));
-  // Keep both obstructions independent of the drivetrain for the pipe cutaway.
-  const bedplate=config.originalOilCooler ? makeOpacityLayer(makePartGroup(group,[findPart(8)].filter(Boolean))) : null;
-  const serviceDeck=config.originalOilCooler?makePartGroup(group,[findPart(470)].filter(Boolean)):[];
+  // Fade the electrical enclosures only during inspection of the top return hose.
+  const junctions=config.originalOilCooler?makeOpacityLayer(makePartGroup(group,[109,110,111,112,113,114,115,116].map(findPart).filter(Boolean))):null;
   const originalCooling = config.originalOilCooler ? makePartGroup(group, config.originalOilCooler.map(findPart).filter(Boolean)) : [];
   const cooling = config.originalOilCooler ? buildCooling(originalCooling) : null;
   if (cooling) group.add(cooling.group);
@@ -294,5 +293,5 @@ export function prepareTurbine(model, id) {
     tower: opacity.tower.materials.map(item => item.material),
     door: door ? collectMaterials([door.pivot]) : [],
   };
-  return { group, points, bedplate, serviceDeck, height: size.y * scale, config, drive, door, cover: opacity, parts, cooling, originalCooling };
+  return { group, points, junctions, height: size.y * scale, config, drive, door, cover: opacity, parts, cooling, originalCooling };
 }
