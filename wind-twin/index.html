@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141613">
+  <meta name="description" content="第一人称漫游风机模型，查看传动系统和齿轮箱氟工质相变冷却改装。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23dbe8a6'/%3E%3Cpath d='M12 3l8 5v9l-8 5-8-5V8zM4 8l8 5 8-5M12 13v9' fill='none' stroke='%23262e1a' stroke-width='1.5'/%3E%3C/svg%3E">
+  <title>数字孪生 · 三维场景浏览器</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="cube" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z M4 7.5l8 4.6 8-4.6 M12 12.1V21 M8 5.2l8 4.6"/></symbol>
+    <symbol id="enter-full" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></symbol>
+    <symbol id="exit-full" viewBox="0 0 24 24"><path d="M4 8h4V4m12 4h-4V4M8 20v-4H4m16 0h-4v4"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="fit" viewBox="0 0 24 24"><path d="M9 5H5v4m10-4h4v4M5 15v4h4m10-4v4h-4"/><circle cx="12" cy="12" r="2.5"/></symbol>
+    <symbol id="walk" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="2"/><path d="m6 12 3-1.5 2.5-3 3 4 3.5 1.5M11.5 8l-1 6-4 6m4-6 4 2 2 4"/></symbol>
+    <symbol id="orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-23 12 12)"/></symbol>
+    <symbol id="mouse" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 6v4"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  </svg>
+
+  <div class="shell">
+    <header class="header">
+      <div class="mark"><svg><use href="#cube"/></svg></div>
+      <div class="brand">
+        <h1>数字孪生</h1>
+        <span>三维场景浏览器</span>
+      </div>
+      <button type="button" id="fullscreen" class="full-button">
+        <svg><use href="#enter-full"/></svg><span>全屏</span>
+      </button>
+    </header>
+
+    <main class="layout">
+      <section class="viewport" id="viewport" aria-label="三维视口">
+        <canvas id="scene" tabindex="0" aria-label="三维场景。WASD 移动，空格上升，Q 下降，拖动改变视角。"></canvas>
+        <div class="scene-title">
+          <div class="scene-state"><span class="dot" id="state-dot"></span><span id="state-text">加载中</span></div>
+          <h2 id="current-title">测试风机 A</h2>
+        </div>
+
+        <div id="variant-bar" hidden>
+          <button id="prev-variant" aria-label="上一种结构">‹</button>
+          <button id="variant-focus" title="聚焦油氟芯体"></button>
+          <button id="next-variant" aria-label="下一种结构">›</button>
+          <button id="quick-open">开盖</button><button id="quick-core">看油芯</button><button id="quick-play">播放</button>
+        </div>
+        <div class="camera-controls"  aria-label="相机模式">
+          <button type="button" data-mode="orbit" aria-pressed="true"><svg><use href="#orbit"/></svg>环绕</button>
+          <button type="button" data-mode="walk" aria-pressed="false"><svg><use href="#walk"/></svg>第一人称</button>
+        </div>
+        <div class="tools" aria-label="视口工具">
+          <button type="button" id="zoom-in" class="icon-button" title="放大" aria-label="放大"><svg><use href="#plus"/></svg></button>
+          <button type="button" id="zoom-out" class="icon-button" title="缩小" aria-label="缩小"><svg><use href="#minus"/></svg></button>
+          <button type="button" id="reset" class="icon-button reset" title="回到初始视角" aria-label="回到初始视角"><svg><use href="#fit"/></svg></button>
+          <button type="button" id="exit-fullscreen" class="icon-button" title="退出全屏" aria-label="退出全屏"><svg><use href="#exit-full"/></svg></button>
+        </div>
+
+        <section class="tour-card" id="tour-card" aria-label="步骤指示" hidden>
+          <div class="tour-heading">
+            <div aria-live="polite"><span id="tour-progress"></span><h3 id="tour-title"></h3></div>
+            <button type="button" class="tour-close" id="close-tour" aria-label="关闭步骤指示">×</button>
+          </div>
+          <p id="tour-hint"></p>
+          <div class="tour-navigation">
+            <button type="button" id="tour-previous">上一步</button>
+            <button type="button" id="tour-next">下一步</button>
+          </div>
+        </section>
+        <button class="show-tour-button" type="button" id="restore-tour" hidden>显示步骤指示</button>
+        <div class="tour-marker" id="tour-marker" aria-hidden="true" hidden><span id="tour-marker-label"></span></div>
+
+        <div class="crosshair" id="crosshair" aria-hidden="true" hidden></div>
+        <div class="mouse-lock" id="mouse-lock" hidden>
+          <button type="button" id="lock-pointer">锁定鼠标</button>
+          <span id="lock-help">拖动绕画面中心旋转</span>
+        </div>
+
+        <div class="notice" id="notice" role="status">
+          <span class="spinner" id="spinner" aria-hidden="true"></span>
+          <span id="notice-text">正在加载模型…</span>
+          <button id="retry" type="button" hidden>重新加载</button>
+        </div>
+
+        <div class="touch-move" aria-label="移动方向">
+          <button type="button" class="touch-descent" data-key="KeyQ" aria-label="下降">−</button>
+          <button type="button" class="touch-forward" data-key="KeyW" aria-label="向前">↑</button>
+          <button type="button" class="touch-ascent" data-key="Space" aria-label="上升">+</button>
+          <button type="button" class="touch-left" data-key="KeyA" aria-label="向左">←</button>
+          <button type="button" class="touch-back" data-key="KeyS" aria-label="向后">↓</button>
+          <button type="button" class="touch-right" data-key="KeyD" aria-label="向右">→</button>
+        </div>
+
+        <div class="bottom-overlay">
+          <div class="position"><span>视角</span><output id="bearing">—</output></div>
+          <div class="compass" role="img" aria-label="场景坐标朝向">
+            <span>−Z</span><i id="compass-needle"></i>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="场景与操作">
+        <section>
+          <div class="section-heading"><h2>场景列表</h2><span>2 个场景</span></div>
+          <div class="scene-list">
+            <button type="button" class="scene-choice" data-model="21344434" aria-pressed="true">
+              <span class="thumbnail"><svg><use href="#cube"/></svg></span>
+                <span class="scene-choice-name"><strong>测试风机 A</strong><span>风氟一体散热器替换演示</span></span>
+              <svg class="choice-icon"><use href="#chevron"/></svg>
+            </button>
+            <button type="button" class="scene-choice" data-model="20588242" aria-pressed="false">
+              <span class="thumbnail"><svg><use href="#cube"/></svg></span>
+              <span class="scene-choice-name"><strong>测试风机 B</strong><span>20588242</span></span>
+              <svg class="choice-icon"><use href="#chevron"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel-section" id="cooling-panel" hidden>
+          <div class="section-heading"><h2>风氟联动散热器</h2><span>原位替换</span></div>
+          <div class="install-select" role="group" aria-label="安装方式">
+            <button type="button" data-install="inside">舱内支架</button>
+            <button type="button" data-install="roof">舱顶总成</button>
+          </div>
+          <div id="inside-actions">
+            <button type="button" id="view-saddle">看支架</button>
+            <button type="button" id="view-fans">看舱外风机</button>
+          </div>
+          <div id="pipe-actions" class="view-grid">
+            <button type="button" data-view="cooling-direct" aria-pressed="false">滤顶直连</button>
+            <button type="button" data-view="cooling-oil" aria-pressed="false">内侧管路</button>
+            <button type="button" id="cabinet-focus">泵柜细节</button>
+          </div>
+          <p id="layout-note"></p><p id="oil-note" hidden></p><p id="saddle-note" hidden>支架近景已隐藏外接管。支脚位置待实机确认。</p>
+          <div id="variants" role="group" aria-label="共架结构"></div>
+          <div id="variant-copy" aria-live="polite"><p id="isolate-notice" hidden></p><p id="variant-description"></p><p id="variant-check"></p></div>
+          <div class="cooling-modes" role="group" aria-label="冷却工况">
+            <button type="button" data-cooling="stock" aria-pressed="false">原机对照</button>
+            <button type="button" data-cooling="start" aria-pressed="false">低温启动</button>
+            <button type="button" data-cooling="low" aria-pressed="false">正常风冷</button>
+            <button type="button" data-cooling="high" aria-pressed="true">高温联动</button>
+            <button type="button" data-cooling="fault" aria-pressed="false">氟冷故障</button>
+          </div>
+          <p id="cooling-status" role="status"></p>
+          <div id="cooling-controls">
+            <div class="view-grid" aria-label="冷却系统快捷视角">
+              <button type="button" data-view="cooling-evaporator" aria-pressed="false"><span>油氟芯体</span><kbd>6</kbd></button>
+              <button type="button" data-view="cooling-receiver" aria-pressed="false"><span>储液泵柜</span><kbd>7</kbd></button>
+              <button type="button" data-view="cooling-condenser" aria-pressed="false"><span>舱顶冷凝器</span><kbd>8</kbd></button>
+              <button type="button" data-view="cooling-layout" aria-pressed="false"><span>布置总览</span><kbd>9</kbd></button>
+            </div>
+            <label class="switch-row"><span>打开外罩查看芯体</span><input type="checkbox" id="open-cooling"></label>
+            <button type="button" class="demo-button cooling-play" id="play-cooling" aria-pressed="false">播放循环演示</button>
+            <ul class="cooling-legend" aria-label="流向图例">
+              <li><i class="air-line"></i>气流</li><li><i class="oil-line"></i>进油</li><li><i class="return-line"></i>回油</li><li><i class="liquid-line"></i>氟工质液体</li><li><i class="vapor-line"></i>氟工质两相流</li>
+            </ul>
+            <details class="cooling-notes">
+              <summary>设备比例与工程复核</summary>
+              <p>工况手动切换。80–85 °C 仅为讨论范围，尚未验证，不能用作控制设定值。</p>
+              <p>七种方案均拆除原风扇、软风道、油冷器及旧接管。橙色管从白色过滤器顶盖经接线盒下方接至散热器。黄色回油管和两根青色氟管从齿轮箱侧面下行，经黄色底座内侧的支座空隙分别接入泵组和泵柜。过滤器顶盖按增设可拆接头示意，接口、油流方向和换芯空间待现场核实。供液经泵进入蒸发区，两相工质通过紫色短管进入同架冷凝排，冷凝液回储液罐。锥形箭头表示油路方向，光点仅作流动示意。</p>
+              <p>舱内方案用高低鞍座托住换热芯体，进排风道各设软接，舱顶另设百叶进风口和双风机。芯体已按净空缩小，未核算等效散热量。舱顶方案将风机与芯体共架。白色电控柜左侧为储液泵柜。表针为静态示意，不代表实测压力。油路、风道、穿舱点和接口均为布置假设，内部流道按原理简化。故障画面为保护完成后的状态。</p>
+              <p>仅供布置和原理演示。需现场核对翅片尺寸、设备铭牌、油温、夏季舱温、热负荷与油流量，再验证工质、压力、换热能力、管路接口、穿舱防水、屋面承载与检修空间。</p>
+              <p><a href="https://www.hydac.com.au/pub/media/Ourcompanies/c/o/components_systems_and_service_for_wind_turbines.pdf#page=4" target="_blank" rel="noopener">齿轮箱油路资料</a> · <a href="https://www.mdpi.com/1996-1073/17/24/6347" target="_blank" rel="noopener">泵驱两相循环资料</a></p>
+            </details>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-heading"><h2>快捷视角</h2></div>
+          <div class="view-grid" aria-label="快捷视角">
+            <button type="button" data-view="overview" aria-pressed="true"><span>整机外观</span><kbd>1</kbd></button>
+            <button type="button" data-view="door" aria-pressed="false"><span>塔筒门口</span><kbd>2</kbd></button>
+            <button type="button" data-view="nacelle" aria-pressed="false"><span>机舱入口</span><kbd>3</kbd></button>
+            <button type="button" data-view="drive" aria-pressed="false"><span>传动系统</span><kbd>4</kbd></button>
+            <button type="button" data-view="tower" aria-pressed="false"><span>塔筒内部</span><kbd>5</kbd></button>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-heading"><h2>导览与高亮</h2></div>
+          <label class="switch-row"><span>显示步骤指示</span><input type="checkbox" id="show-tour"></label>
+          <label class="highlight-label" for="highlight-part">闪烁高亮部件</label>
+          <div class="highlight-controls">
+            <select id="highlight-part" disabled><option value="">不高亮</option></select>
+            <button type="button" id="locate-part" disabled>定位</button>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <div class="section-heading"><h2>剖视与演示</h2></div>
+          <div class="section-settings">
+            <div class="opacity-row">
+              <div><label for="nacelle-transparency">机舱外壳透明度</label><output id="nacelle-transparency-value" for="nacelle-transparency">0%</output></div>
+              <input type="range" id="nacelle-transparency" min="0" max="100" value="0" aria-keyshortcuts="H">
+            </div>
+            <div class="opacity-row">
+              <div><label for="tower-transparency">塔筒外壳透明度</label><output id="tower-transparency-value" for="tower-transparency">0%</output></div>
+              <input type="range" id="tower-transparency" min="0" max="100" value="0">
+            </div>
+            <label class="switch-row" id="door-row"><span>打开塔筒门</span><input type="checkbox" id="open-door"></label>
+          </div>
+          <div class="demo-row">
+            <button type="button" class="demo-button" id="play-demo" aria-pressed="false" aria-keyshortcuts="P" title="快捷键 P">播放传动演示</button>
+            <select id="demo-speed" aria-label="演示速度">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="guide">
+          <h2>漫游操作</h2>
+          <div class="guide-row"><div><kbd data-hint="KeyW">W</kbd><kbd data-hint="KeyA">A</kbd><kbd data-hint="KeyS">S</kbd><kbd data-hint="KeyD">D</kbd></div><span>前后左右移动</span></div>
+          <div class="guide-row"><div><kbd data-hint="Space">空格</kbd><kbd data-hint="KeyQ">Q</kbd></div><span>上升 / 下降</span></div>
+          <div class="guide-row"><div><kbd data-hint="ShiftLeft">Shift</kbd></div><span>加速移动</span></div>
+          <div class="guide-row"><div><b>拖动 / 滚轮</b></div><span>转向 / 缩放</span></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+  <script type="module" src="./app.js?v=short-feed1"></script>
+</body>
+</html>
