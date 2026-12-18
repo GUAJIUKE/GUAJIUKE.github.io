@@ -1,5 +1,5 @@
 // Model A, local coordinates in thousandths of the normalized scene, Y relative to the gearbox.
-// Port locations illustrate side fittings seen in the photos. They are not surveyed drill points.
+// Photos show the hose type. They do not identify a return port on mesh 016.
 const P=([x,y,z])=>[x/1000,21+y/1000,z/1000];
 export function oilRuns(hot,cold){
   const stock=cold[2]<0, roof=hot[1]>21.2;
@@ -10,8 +10,8 @@ export function oilRuns(hot,cold){
     // Sump take-off to pump, then the oil filter block's side port to the hot header.
     suction:[[657,-145,104],[657,-145,127],[680,-163,137],[697,-177,144],[701,-186,154],[698,-191,165],[687,-192,169],[667,-192,169]].map(P),
     hotRun:[...[[530,-78,169],[509,-78,169],[491,-64,176],[481,-28,179],[477,18,181],[454,42,183],[384,39,184],[289,42,183],...inlet].map(P),hot],
-    // Return above the casing, down to its upper side connection, never through the bedplate.
-    back:[cold,...[...outlet,[418,77,123],[476,87,114],[508,75,90],[553,57,81],[574,31,79],[575,-10,113],[575,-10,82]].map(P)]
+    // Terminate short of the housing. No port was present in the original mesh here.
+    back:[cold,...[...outlet,[418,77,123],[476,87,114],[508,75,90],[553,57,81],[574,31,79],[575,14,97],[575,-6,110]].map(P)]
   };
 }
 export function oilLines({pipe,tube,cylinder,oilHot,oilCool,braze},hot,cold){
@@ -28,6 +28,14 @@ export function oilLines({pipe,tube,cylinder,oilHot,oilCool,braze},hot,cold){
   }
   for(const [points,r,color] of [[suction,.0069,0xff9a41],[hotRun,.0058,0xff9a41],[back,.0058,0xffe374]]){
     pipe(tube,hose,color,r,points,false,.070);
-    termination(points[0],points[1],r);termination(points.at(-1),points.at(-2),r);
+    termination(points[0],points[1],r);
+    if(points!==back)termination(points.at(-1),points.at(-2),r);
+    else {
+      // A plain capped end with a survey band, separated from the casting.
+      const a=points.at(-1),b=points.at(-2),at=u=>a.map((x,i)=>x+u*(b[i]-x));
+      const flag=oilCool.clone();flag.color.setHex(0xffb542);flag.metalness=.1;
+      cylinder(at(-.06),at(.12),r*1.12,hose,22);
+      cylinder(at(.12),at(.23),r*1.08,flag,22);
+    }
   }
 }

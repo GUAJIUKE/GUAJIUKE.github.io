@@ -1,85 +1,10 @@
 import * as T from 'three';
-import {buildConcepts} from '../concepts.js?v=hoses2';
-import {batch,route} from '../cooling.js?v=hoses2';
+import {structure} from './structure.js?v=rad3';
+import {batch,route} from '../cooling.js?v=rad3';
 export const colors={hot:0xff8836,back:0xffd855,feed:0x17e5e2,gas:0xca89ff,drain:0x92f8cd,air:0xb9d8ff};
 const V=a=>new T.Vector3(...a),up=V([0,1,0]),mat=(color,metalness=.32,roughness=.42)=>new T.MeshStandardMaterial({color,metalness,roughness});
-const steel=mat(0xa8b7c4,.57),iron=mat(0x495b68),navy=mat(0x395a86),hose=mat(0x272c34,.05),brass=mat(0xbb8542),blue=mat(0x2464a1);
 const group=(parent,name)=>{let o=new T.Group();o.name=name;parent.add(o);return o};
 const mesh=(parent,g,m,p)=>{let o=new T.Mesh(g,m);o.position.set(...p);parent.add(o);return o};
-const solid=(p,a,b,r,m,n=24)=>{const v=V(a),w=V(b),d=w.clone().sub(v);let o=mesh(p,new T.CylinderGeometry(r,r,d.length(),n),m,v.lerp(w,.5).toArray());o.quaternion.setFromUnitVectors(up,d.normalize());return o};
-const rounded=(x,y,w,h,r)=>{const s=new T.Shape();s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s};
-function gearbox(world){
- const g=group(world,'gearbox'), gears=[];
- const outer=rounded(-72,-213,190,132,29),inner=rounded(-60,-201,166,108,23);
- mesh(g,new T.ExtrudeGeometry(outer,{depth:10,bevelThickness:1,bevelSize:2}),navy,[0,0,-46]);
- outer.holes.push(inner);
- for(const [z,d,m] of [[-36,68,navy],[33,3,steel]]){
-  mesh(g,new T.ExtrudeGeometry(outer,{depth:d,bevelThickness:1,bevelSize:1}),m,[0,0,z]);
- }
- batch(g,({box,cylinder})=>{
-  for(let x=-45;x<=100;x+=28)for(let y of [-87,-207])cylinder([x,y,36],[x,y,41],3.1,iron,6);
-  for(let x of [-66,112])for(let y=-179;y<-94;y+=25)cylinder([x,y,36],[x,y,41],3.1,iron,6);
-  for(let x of [-45,90]){box([x,-220,0],[27,13,67],navy);box([x,-228,0],[48,5,84],iron)}
-  box([23,-191,-2],[158,20,64],Object.assign(mat(0xe09321),{transparent:true,opacity:.66,depthWrite:false}));
- });
- for(const [x,n] of [[-13,28],[57,18]]){
-  const r=n*70/46,gear=group(g,'spur');gear.position.set(x,-142,0);gears.push(gear);
-  let outline=new T.Shape();
-  for(let i=0;i<n;i++)for(const [frac,offset] of [[-.5,-3.2],[-.32,-3.2],[-.15,2.6],[.15,2.6],[.32,-3.2]]){
-    const a=2*Math.PI*(i+frac)/n;
-    outline[i===0&&frac===-.5?'moveTo':'lineTo']((r+offset)*Math.cos(a),(r+offset)*Math.sin(a));
-  }
-  outline.closePath();
-  mesh(gear,new T.ExtrudeGeometry(outline,{depth:27,bevelThickness:.65,bevelSize:.45,bevelSegments:1}),steel,[0,0,-14]);
-  for(let [k,z,h,m] of [[.81,14,2,iron],[.71,16,2,steel],[.47,18,5,iron],[.39,23,7,steel],[.24,30,3,iron]])solid(gear,[0,0,z],[0,0,z+h],r*k,m,40);
-  for(let a=0;a<6;a++){const X=.59*r*Math.cos(a*Math.PI/3),Y=.59*r*Math.sin(a*Math.PI/3);solid(gear,[X,Y,17],[X,Y,19],r*.066,iron,10)}
- }
- return {g,gears};
-}
-function station(parent){
- const skid=group(parent,'skid'),tank=group(parent,'receiver');
- batch(skid,({cylinder:c,box:b})=>{
-  for(const x of [174,471]){
-    b([x,-227,0],[70,6,65],iron);b([x,-211,0],[35,28,30],blue);
-    c([x-24,-191,0],[x+24,-191,0],18,blue,36);
-    for(let i=-4;i<=4;i++)c([x+i*4-1,-191,0],[x+i*4+1,-191,0],19.5,blue,28);
-    for(const s of [-1,1])c([x+s*21,-191,0],[x+s*27,-191,0],17,steel,24);
-    c([x,-191,0],[x,-191,25],13,iron,32);c([x,-191,25],[x,-191,27],10,steel,32);
-    b([x,-169,0],[19,9,20],navy);
-  }
-  c([242,-212,0],[242,-132,0],17,iron,32);
-  for(let i=0;i<28;i++){let a=i*Math.PI/14,x=242+17*Math.cos(a),z=17*Math.sin(a);c([x,-207,z],[x,-141,z],1.45,brass,8)}
-  for(let y of [-215,-142,-135])c([242,y,0],[242,y+6,0],20,steel,32);
-  c([242,-129,0],[242,-121,0],9,iron,6);
- });
- const teal=Object.assign(mat(0x0acea9,.12),{transparent:true,opacity:.68,depthWrite:false});
- const glass=Object.assign(mat(0xbad4d7,.12),{transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide});
- batch(tank,({add,cylinder:c,box:b})=>{
-   for(let x of [348,395]){b([x,-211,0],[8,32,14],iron);b([x,-228,0],[25,5,34],steel)}
-   c([372,-176,0],[372,-90,0],38,glass,52,true);
-   c([372,-176,0],[372,-125,0],36,teal,48);
-   for(let y of [-176,-91]){
-    add(new T.SphereGeometry(38,40,18,0,Math.PI*2,y<-100?Math.PI/2:0,Math.PI/2).scale(1,.64,1).translate(372,y,0),steel);
-    c([372,y-4,0],[372,y+4,0],39,iron,48);
-    c([372,y-2,0],[372,y+2,0],40,steel,48);
-   }
-   c([372,-72,0],[372,-57,0],11,steel,12);c([372,-63,0],[372,-59,0],14,iron,12);
-   for(let y of [-161,-106])c([406,y,0],[419,y,0],4,brass);
-   c([417,-161,0],[417,-106,0],3.1,iron);c([417,-154,0],[417,-125,0],3.3,teal);
- });
- return {skid,tank};
-}
-function makeFan(root,x,y,k){
- const fan=group(root,'fan');fan.position.set(x,y,.027);fan.scale.setScalar(k);
- batch(fan,({add,cylinder})=>{
-  cylinder([0,-.01,0],[0,.011,0],.021,iron,28);
-  for(let i=0;i<8;i++){
-    const s=new T.Shape();s.moveTo(.01,-.005);s.quadraticCurveTo(.06,-.032,.077,-.012);s.lineTo(.077,.006);s.quadraticCurveTo(.041,.022,.01,.004);s.closePath();
-    add(new T.ExtrudeGeometry(s,{depth:.003,bevelEnabled:false}).rotateX(-Math.PI/2).rotateZ(.12).rotateY(i*Math.PI/4),steel);
-  }
- });
- return fan;
-}
 // Representative channels through each core. These paths share the exact port coordinates of the full turbine.
 function inside(id,line){
  const f=(k,p,r=2)=>line(k,p,r,'core',true);
@@ -120,42 +45,53 @@ function inside(id,line){
    for(let z of [4,24,44,64,84])f('hot',[[25,24,44],[25,24,z],[375,24,z],[375,24,44]],2.5);
  }
 }
-export function build(world,id){
- const {g,gears}=gearbox(world),{tank,skid}=station(world),circuits=group(world,'circuits');
- const assembly=group(world,'assembly');assembly.scale.setScalar(1000);assembly.position.set(-167,-21267,-27);
- const core=group(assembly,'core'),bank=group(assembly,'bank'),pipes=group(assembly,'links'),lid=group(assembly,'lid');
- const fans=[],lines=[],records=[],fins=group(world,'fins');
- const coolant={hot:0xe67121,feed:0x0aa9bf,gas:0xaf67e1,drain:0x4bbf99,back:0xe2b434};
- const materials=Object.fromEntries(Object.keys(coolant).map(k=>[k,mat(coolant[k])]));
 
- function line(kind,points,radius,zone='ext',hidden=false,rubber=false){
-   const pts=points.filter((p,i)=>!i||p.some((n,j)=>n!==points[i-1][j]));
+export function build(world,id){
+ const {pieces,records,top,fans}=structure(world,id);
+ const circuits=group(world,'core-circuits'),lines=[];
+ const dark=mat(0x39494c),nut=mat(0xdaccab,.58),steel=mat(0xbbcbce,.52);
+ const inactivity=mat(0x556367,.23);
+ const activeMetal=Object.fromEntries(Object.entries(colors).map(([k,c])=>[k,mat(c,.22)]));
+ const gradient=new T.MeshStandardMaterial({vertexColors:true,metalness:.16,roughness:.36});
+ const isOil=k=>k==='hot'||k==='back';
+ // Placement of chromatic transitions is illustrative, not a quality or temperature solution.
+ function line(kind,p,radius,zone,hidden=false){
+   const pts=p.filter((q,i)=>!i||q.some((n,j)=>n!==p[i-1][j]));
    if(pts.length<2)return;
-   const path=pts.length>70?new T.CatmullRomCurve3(pts.map(V)):route(pts,rubber?45:Math.min(10,radius*2));
+   const path=pts.length>70?new T.CatmullRomCurve3(pts.map(V)):route(pts,Math.min(9,radius*1.8));
    const length=path.getLength(),air=kind==='air';
-   const tube=air?null:mesh(circuits,new T.TubeGeometry(path,Math.max(12,Math.ceil(length/4)),radius,10,false),rubber?hose:materials[kind],[0,0,0]);
-   if(rubber){
-     for(const [p,q] of [[pts[0],pts[1]],[pts.at(-1),pts.at(-2)]]){
-       const at=t=>V(p).lerp(V(q),t/V(p).distanceTo(V(q))).toArray();
-       solid(skid,p,at(7),radius*1.45,steel,6);solid(skid,at(7),at(15),radius*1.18,steel);
-       for(let t of [8,12])solid(skid,at(t),at(t+1),radius*1.25,iron);
+   const coil=id==='ring'&&(zone==='core'||zone==='bank')&&pts.length>50;
+   const change=zone==='bank'&&kind==='gas'&&(pts.length>3||coil||(id==='vee'&&pts[0][1]===126&&pts.at(-1)[1]===18))?'drain':
+     zone==='core'&&kind==='feed'&&(coil||Math.abs(pts[0][0]-pts.at(-1)[0])>52&&pts[0][2]===pts.at(-1)[2]&&
+       (id!=='flat'||pts.length>2)||id==='flat'&&pts.length===4)?'gas':
+     zone==='core'&&kind==='hot'&&(Math.abs(pts[0][0]-pts.at(-1)[0])>43)?'back':null;
+   let tube=null;
+   if(!air){
+     const segments=Math.max(14,Math.ceil(length/3)),sides=12;
+     const geo=new T.TubeGeometry(path,segments,radius,sides,false);
+     if(change){
+       const a=new T.Color(colors[kind]),b=new T.Color(colors[change]),tint=new T.Color(),rgb=[];
+       for(let j=0;j<=segments;j++){
+         tint.lerpColors(a,b,T.MathUtils.smoothstep(j/segments,.22,.84));
+         for(let l=0;l<=sides;l++)rgb.push(tint.r,tint.g,tint.b);
+       }
+       geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
      }
+     tube=mesh(circuits,geo,change?gradient:activeMetal[kind],[0,0,0]);
    }
-   const n=Math.max(1,Math.ceil(length/(air?50:hidden?83:73)));
-   const curve=[];
-   const count=Math.ceil(length/1.6);
-   for(let j=0;j<=count;j++)curve.push(path.getPoint(j/count));
-   lines.push({tube,original:tube?.material,curve,length,n,kind,zone,hidden,radius,air});
+   const curve=[],count=Math.ceil(length/1.3);
+   for(let i=0;i<=count;i++)curve.push(path.getPoint(i/count));
+   lines.push({tube,original:tube?.material,curve,length,n:Math.max(1,Math.floor(length/(air?51:hidden?75:77))),kind,change,zone,hidden,radius,air,coil});
  }
- buildConcepts({THREE:T,only:id,material:mat,route,batch,evaporator:{root:core},condenser:{root:bank,housing:lid},pipes,
-   makeFan,fans,running:[],stream:()=>{},record:(...args)=>records.push(args)});
- // Keep the structural meshes. The pressure lines are drawn separately for selective isolation.
- pipes.visible=false;
  for(const [p,kind,r,trace,zone] of records){
+   if(id==='vee'&&zone==='bank'&&!trace&&kind==='gas'){
+     if(p.at(-1)[0]<200)line('gas',[p[0],p[1]],r,'links');
+     line('gas',p.slice(1),r,'links');continue;
+   }
    let k=kind==='water'?'feed':kind==='oil'?'hot':'gas';
    const end=p.at(-1);
    if(zone==='links'&&kind==='oil'&&end[0]===141)k='back';
-   if(kind==='water'&&end[0]===320&&end[2]===89)k='drain';
+   if(kind==='water'&&((end[0]===320&&end[2]===89)||zone==='bank'))k='drain';
    if(zone==='core'&&trace&&id!=='ring')continue;
    if(zone==='core'&&id==='ring'&&kind==='oil')line(k,p,3.2,zone,true);
    else if(zone==='bank'&&trace&&id!=='vee'){
@@ -177,87 +113,106 @@ export function build(world,id){
    }else line(k,p,r,zone,trace);
  }
  inside(id,line);
- // Supply from the bottom of the sump. Return on the upper flank feeds the bearing/spray gallery.
- line('hot',[[109,-191,0],[147,-191,0]],7,'oil',false,true);
- line('hot',[[201,-191,0],[225,-191,0]],6,'oil');
- line('hot',[[225,-191,0],[242,-191,0],[242,-153,0],[225,-153,0]],4,'oil',true);
- line('hot',[[225,-153,0],[183,-153,0],[151,-129,29],[143,-65,84],[87,-43,89],[41,-46,88],[41,-5,88]],6,'oil',false,true);
- line('back',[[141,-5,88],[141,-25,88],[99,-22,122],[21,-38,118],[-15,-50,84],[-15,-81,0]],5.6,'oil',false,true);
- line('back',[[-15,-81,0],[-15,-101,0]],3.8,'oil');
- line('back',[[-15,-101,0],[57,-101,0],[57,-117,0]],3.8,'oil');
- line('back',[[-15,-101,0],[-15,-117,0]],3.8,'oil');
- for(let x of [-15,57])line('hot',[[x,-117,0],[x,-142,0],[x,-177,0],[x,-191,0]],3,'oil',true);
- line('hot',[[-15,-191,0],[109,-191,0]],4,'oil',true);
- line('hot',[[147,-191,0],[201,-191,0]],4,'oil',true);
- line('drain',[[320,8,89],[320,-27,89],[372,-29,47],[372,-57,0]],5,'tank');
- line('drain',[[372,-57,0],[372,-145,0],[372,-191,0],[395,-191,0]],4,'tank',true);
- line('feed',[[395,-191,0],[444,-191,0]],5,'tank');
- line('feed',[[444,-191,0],[498,-191,0]],4,'tank',true);
- line('feed',[[498,-191,0],[522,-191,0],[522,-78,-60],[490,-51,-128],[227,-48,-128],[79,-40,-121],[79,8,-121]],5,'tank');
- // Air travels in open channels. Arrows indicate the direction across the fins, not a calculation of airflow.
+
+ // Terminate exactly at the four couplings on the radiator, never at auxiliary equipment.
+ const ports=group(world,'ports');
+ const couplers=[[[41,-5,88],'hot',7],[[141,-5,88],'back',7],[[79,8,-121],'feed',5.7],[[320,8,89],'drain',5.7]];
+ for(const [[x,y,z],k,r] of couplers){
+   const end=[x,y-18,z];
+   const body=group(ports,k);
+   batch(body,({cylinder:c,add})=>{
+     const at=t=>[x,y-t,z];
+     c(at(0),at(7),r,steel,24);c(at(5),at(12),r*1.37,nut,6);c(at(12),at(18),r,steel,24,true);
+     c(at(13),at(15),r*1.05,activeMetal[k],24);c(at(14),at(17.6),r*.9,dark,24);
+     add(new T.TorusGeometry(r,.85,8,28).rotateX(Math.PI/2).translate(...end),steel);
+   });
+ }
  const staged=id==='staged',ring=id==='ring',split=id==='split',vee=id==='vee';
- const extra=staged?163:ring?140:vee?162:126;
- for(const x of staged?[45,112,164]:ring?[146,254]:vee?[139,261]:split?[57,130]:[63,168,283,346]){
-   if(staged)line('air',[[x,52,110],[x,52,-121]],6,'air');
-   else line('air',[[x,-14,31],[x,extra+60,31]],6,'air');
+ // Route air between fins or over the exposed surfaces, never through the oil plate itself.
+ if(staged){
+   for(const x of [47,102,157])line('air',[[x,55,141],[x,55,62],[x,55,-52],[x,42,-132]],5,'air');
+ }else if(ring){
+   for(const x of [148,252])line('air',[[x,-21,15],[x,93,15],[x,184,15]],5,'air');
+ }else if(vee){
+   for(const x of [141,259])line('air',[[x,0,93],[x,37,58],[x,80,-5],[x,204,-7]],5,'air');
+ }else if(id==='drawer'){
+   for(const x of [54,194,331])line('air',[[x,5,135],[x,5,-12],[x,40,-21],[x,168,-21]],5,'air');
+ }else {
+
+   const y=split?93:id==='flat'?88:95;
+   for(const x of split?[45,96,145]:[61,139,254,326])line('air',[[x,y,131],[x,y,45],[x,y+9,25],[x,top+52,17]],5,'air');
  }
- for(const x of split?[260,335]:ring?[111,289]:vee?[44,356]:[55,161,267,354]){
-   if(vee)line('air',[[x+(x<200?-55:55),46,-8],[x,86,-8],[200,147,0],[200,207,0]],6,'vent');
-   else line('air',[[x,staged?84:0,split||ring||staged?0:-65],[x,extra+53,split||ring||staged?0:-65]],6,'vent');
+ for(const x of split?[251,329]:ring?[111,289]:vee?[44,356]:[54,159,253,344]){
+   if(vee)line('air',[[x+(x<200?-55:55),46,-8],[x,86,-8],[200,147,0],[200,201,0]],5,'vent');
+   else if(staged)line('air',[[x,87,-129],[x,87,-24],[x,121,12],[x,top+47,12]],5,'vent');
+   else line('air',[[x,-14,split||ring?0:-65],[x,top+45,split||ring?0:-65]],5,'vent');
  }
- // Frame uprights and through-bolts. The louvres are removed on this cutaway.
- batch(fins,({box,cylinder})=>{
-   if(!ring)for(const x of [0,400])for(const z of [-103,103]){
-    box([x,extra/2,z],[6,extra+6,7],iron);
-    for(let y of [5,extra-4])cylinder([x,y,z],[x,y,z+6],3,steel,6);
-   }
-   if(!ring)for(const z of [-103,103])for(let y of [2,extra])box([200,y,z],[412,6,6],steel);
- });
- // Fan assemblies are children of the removable cover. Hide louvres only.
- for(const o of lid.children[0].children)if(o.isMesh&&o.material.color.getHex()===0x799aa6)o.visible=false;
- const marker=new T.Object3D(),white=new T.Color(),normal=new T.Vector3();
- const geom=new T.ConeGeometry(1,2.9,12);const count=lines.reduce((s,l)=>s+l.n,0);
- const arrows=new T.InstancedMesh(geom,new T.MeshBasicMaterial(),count);
+
+ const mark=new T.Object3D(),tone=new T.Color(),normal=new T.Vector3();
+ const cone=new T.ConeGeometry(1,2.9,12);
+ const arrows=new T.InstancedMesh(cone,new T.MeshBasicMaterial(),lines.reduce((s,l)=>s+l.n,0));
  arrows.frustumCulled=false;arrows.instanceMatrix.setUsage(T.DynamicDrawUsage);world.add(arrows);
- const surfaces=[g,skid,tank,core,bank,lid,fins].map(o=>{
-   let items=[];o.traverse(obj=>{if(obj.isMesh)items.push([obj,obj.material])});return items;
- });
- const outline=new T.MeshBasicMaterial({color:0xabbec7,transparent:true,opacity:.17,depthWrite:false});
- const ghost=new T.MeshBasicMaterial({color:0xb8c6c4,transparent:true,opacity:.028,depthWrite:false});
- let hot=true;
- function set(step,see,combo){
-   hot=combo;
-   const active=[[0,1],[0,1,5],[0,5],[0,2],[0,4],[0,2,4],[0,2,4]];
-   surfaces.forEach((items,i)=>{for(const [obj,base] of items)obj.material=see&&((step===5&&i===2)||(step===1&&i===0))?outline:see||!active[i].includes(step)?ghost:base;});
-   for(let l of lines){
-    const {kind:k,zone:z}=l,oil=k==='hot'||k==='back',aux=!oil&&k!=='air';
-    const relevant=[true,oil,z==='air'||(oil&&z==='core'),(z==='core'||z==='links')&&(k!=='drain'),z==='bank'||k==='gas'||z==='vent'||(k==='drain'&&z==='links'),z==='tank'||(z==='links'&&k==='feed')][step];
-    const on=(!aux||hot)&&(z!=='vent'||hot);
-    l.enabled=relevant&&on&&(!l.hidden||see||step!==0);
-    if(l.tube){
-      l.tube.visible=relevant&&(see||!l.hidden||step!==0);
-      l.tube.material=on?l.original:iron;
-      l.tube.renderOrder=1;
-    }
+ const ghost=new T.MeshBasicMaterial({color:0xc2d5d3,transparent:true,opacity:.036,depthWrite:false});
+ const film=new T.MeshBasicMaterial({color:0xe6c790,transparent:true,opacity:.21,depthWrite:false,side:T.DoubleSide});
+ for(const [name,o] of pieces){
+   o.objects=[];o.root.traverse(obj=>{if(obj.isMesh)o.objects.push([obj,obj.material])});
+ }
+ let combined=true,open=0;
+ function set(step,see,combo,amount){
+   open=amount;combined=combo;
+   for(const [name,o] of pieces){
+     const guard=name==='guard',deck=name==='lid'||name==='rear',base=name==='base';
+     const bank=['bank','leftWing','rightWing'].includes(name);
+     const support=base||guard||deck;
+     const core=!support&&!bank&&name!=='baffle';
+     const interest=[true,core,core||deck,core||name==='baffle',bank||deck,true][step];
+     // An exploded assembly is static. Disconnect jumpers before separating parts.
+     const removeGuard=guard&&!ring;
+     o.root.visible=open>0?(!removeGuard||open<.04):
+       (step===0&&!see)||(!support||(!see&&deck&&interest));
+     o.root.position.copy(o.offset).multiplyScalar(open);
+     if(guard&&ring)o.root.position.set(0,-108*open,0);
+     for(const [obj,m] of o.objects){
+       obj.material=open>0?m:see||!interest?ghost:m;
+       if(see&&!open&&(step===3||step===5)&&(name==='contact'||(name!=='baffle'&&m.color.getHex()===0xe2d5b5)))obj.material=film;
+     }
+   }
+   ports.visible=!open;
+   for(const p of ports.children){
+     p.visible=step===0||step===5||(step===1&&isOil(p.name))||(step===3&&p.name!=='drain')||(step===4&&p.name==='drain');
+   }
+   for(const l of lines){
+     const {kind:k,zone:z,air,coil}=l,oil=isOil(k);
+     const relevant=[true,oil,z==='air'||(oil&&z==='core'),z==='core'||z==='links'&&k!=='drain',z==='bank'||k==='gas'||z==='vent'||k==='drain',true][step];
+     const on=oil||z==='air'||combo;
+     const visible=relevant&&(see||!l.hidden||coil);
+     l.enabled=!open&&visible&&on;
+     if(l.tube){
+       l.tube.visible=open>0?coil:visible;
+       if(coil)l.tube.position.set(0,open*(z==='bank'?127:6),0);
+       l.tube.material=on||open?l.original:inactivity;
+     }
    }
  }
+ const allColors=Object.fromEntries(Object.entries(colors).map(([k,val])=>[k,new T.Color(val)]));
  function animate(t){
-   gears[0].rotation.z=t*.37;gears[1].rotation.z=Math.PI/18-t*.37*28/18;
-   for(const fan of fans)fan.rotation.y=(!hot&&fan.userData.condensingOnly)?0:t*4.2;
+   for(const {fan,aux} of fans)fan.rotation.y=(!combined&&aux)?0:t*4.2;
    let j=0;
    for(const l of lines){
-    if(!l.enabled)continue;
-    const {curve:c,n,length,kind,radius,air}=l;
-    white.setHex(colors[kind]);
-    for(let i=0;i<n;i++){
-     const u=((i+.25)/n+t*(air?88:42)/length)%1*(c.length-1),idx=Math.floor(u);
-     marker.position.lerpVectors(c[idx],c[idx+1],u-idx);normal.subVectors(c[idx+1],c[idx]).normalize();
-     marker.quaternion.setFromUnitVectors(up,normal);
-     marker.scale.setScalar(air?6.8:Math.max(3.15,radius*1.68));marker.updateMatrix();
-     arrows.setMatrixAt(j,marker.matrix);arrows.setColorAt(j++,white);
-    }
+     if(!l.enabled)continue;
+     const {curve:c,n,length,kind,radius,air,change}=l;
+     for(let i=0;i<n;i++){
+       const ratio=((i+.52)/n+t*(air?63:37)/length)%1;
+       const u=ratio*(c.length-1),idx=Math.floor(u);
+       mark.position.lerpVectors(c[idx],c[idx+1],u-idx);
+       normal.subVectors(c[idx+1],c[idx]).normalize();
+       mark.quaternion.setFromUnitVectors(up,normal);
+       mark.scale.setScalar(air?6:Math.min(length*.24,Math.max(2.6,radius*1.58)));mark.updateMatrix();
+       tone.copy(allColors[kind]);if(change)tone.lerp(allColors[change],T.MathUtils.smoothstep(ratio,.22,.84));
+       arrows.setMatrixAt(j,mark.matrix);arrows.setColorAt(j++,tone);
+     }
    }
    arrows.count=j;arrows.instanceMatrix.needsUpdate=true;if(arrows.instanceColor)arrows.instanceColor.needsUpdate=true;
  }
- return {set,animate};
+ return {set,animate,top,pieces};
 }

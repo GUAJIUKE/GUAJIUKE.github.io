@@ -17,3 +17,13 @@ aside{width:clamp(292px,25.5%,395px);overflow:auto;display:flex;flex-direction:c
 @media(max-width:950px){nav a{font-size:14px;padding:9px}#legend{font-size:12px;gap:4px}#pins span{font-size:11px;padding:2px 5px}}
 @media(max-width:790px){body{height:auto}header{gap:7px;padding:9px 10px;flex-wrap:wrap}header a{font-size:14px;padding-right:10px}h1{font-size:16px}.modes{margin-left:auto}header button{font-size:13px;padding:6px 10px}#play{min-width:73px}main{display:block;padding:7px}#stage{height:clamp(362px,92vw,540px)}aside{width:100%;margin-top:8px;padding:13px;overflow:visible}.tools{top:8px;left:8px}.tools button{font-size:12px;padding:4px 8px}#legend{left:5px;right:5px;bottom:6px;padding:6px 2px;font-size:11px}i{width:10px;margin-right:7px}#steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#steps button{font-size:13px;gap:4px;justify-content:center;padding:7px 0}#steps button:after{display:none}#steps svg{width:15px}#pins span{font-size:10px}#intro{font-size:13px}nav{scrollbar-width:none}}
 @media(max-width:560px){h1{flex:1;min-width:55%}.modes{margin-left:0;flex:1}.modes button{flex:1}#legend{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;row-gap:1px}}
+
+#explode-panel{display:flex;position:absolute;bottom:66px;left:50%;transform:translateX(-50%);width:min(400px,94%);align-items:center;gap:14px;background:#151915e8;border:1px solid #50594b;padding:6px 12px 6px 6px;border-radius:8px}
+#explode-toggle{font-size:14px;color:#e4f0b2;background:#303b25;border-color:#566649}
+#explode{flex:1;min-width:40px;accent-color:var(--lime);cursor:pointer}
+#explode-value{font:14px Consolas,monospace;color:var(--lime);width:4ch;text-align:right}#play:disabled{opacity:.55;cursor:default}
+#intro{font-size:14px}#pins b{opacity:.76}
+#steps button,#steps button:after{line-height:1.18}#steps button{padding:8px 10px}
+@media(max-height:810px){#steps button{padding:5px 10px}#steps{gap:4px}#explain{font-size:14px}#intro{font-size:13px}}
+@media(max-width:790px){#stage{height:clamp(396px,100vw,560px)}#explode-panel{bottom:58px;gap:8px;padding:4px 9px 4px 4px}#explode-toggle{font-size:12px;padding:5px 9px}#explode-value{font-size:12px}#steps button{padding:7px 2px;font-size:12px}#steps svg{width:14px}}
+@media(max-width:360px){#steps svg{display:none}}

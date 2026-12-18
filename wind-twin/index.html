@@ -48,7 +48,7 @@
           <button id="prev-variant" aria-label="上一种结构">‹</button>
           <button id="variant-focus" title="聚焦油氟芯体"></button>
           <button id="next-variant" aria-label="下一种结构">›</button>
-          <button id="quick-open">开盖</button><button id="quick-core">看油芯</button><button id="quick-play">播放</button><a id="quick-system" href="./systems/staged.html">系统剖视 ↗</a>
+          <button id="quick-open">开盖</button><button id="quick-core">看油芯</button><button id="quick-play">播放</button><a id="quick-system" href="./systems/staged.html">散热器详图 ↗</a>
         </div>
         <div class="camera-controls"  aria-label="相机模式">
           <button type="button" title="拖动绕固定中心旋转，双击部件重设中心" data-mode="orbit" aria-pressed="true"><svg><use href="#orbit"/></svg>环绕</button>
@@ -123,7 +123,7 @@
 
         <section class="panel-section" id="cooling-panel" hidden>
           <div class="section-heading"><h2>风氟联动散热器</h2><span>原位替换</span></div>
-          <a id="system-link" href="./systems/staged.html">3D 系统剖视　↗</a>
+          <a id="system-link" href="./systems/staged.html">散热器结构与流道　↗</a>
           <div class="install-select" role="group" aria-label="安装方式">
             <button type="button" data-install="inside">舱内支架</button>
             <button type="button" data-install="roof">舱顶总成</button>
@@ -134,9 +134,10 @@
           </div>
           <div id="pipe-actions" class="view-grid">
             <button type="button" data-view="cooling-direct" aria-pressed="false">泵端软管</button>
-            <button type="button" data-view="cooling-oil" aria-pressed="false">上部回油</button>
+            <button type="button" data-view="cooling-oil" aria-pressed="false">上方油管</button>
             <button type="button" id="cabinet-focus">泵柜细节</button>
           </div>
+          <label class="switch-row" style="margin-top:7px"><span>演示假设油向（接口待核）</span><input type="checkbox" id="oil-direction"></label>
           <p id="layout-note"></p><p id="oil-note" hidden></p><p id="saddle-note" hidden>支架近景已隐藏外接管。支脚位置待实机确认。</p>
           <div id="variants" role="group" aria-label="共架结构"></div>
           <div id="variant-copy" aria-live="polite"><p id="isolate-notice" hidden></p><p id="variant-description"></p><p id="variant-check"></p></div>
@@ -163,10 +164,10 @@
             <details class="cooling-notes">
               <summary>设备比例与工程复核</summary>
               <p>工况手动切换。80–85 °C 仅为讨论范围，尚未验证，不能用作控制设定值。</p>
-              <p>七种方案均拆除原风扇、软风道、油冷器及旧接管。下部吸油软管连接齿轮箱和油泵。泵滤组件侧口经热油软管接入冷却器，回油软管沿齿轮箱上方接回箱体。软管弯曲和接头参考现场照片，口位、方向及箱内油道待原机图纸核实。只有氟泵柜的供回液管沿底座内侧敷设。供液经泵进入蒸发区，两相工质通过紫色短管进入同架冷凝排，冷凝液回储液罐。橙色与黄色箭头表示油路方向，光点仅作流动示意。</p>
+              <p>七种方案均拆除原风扇、软风道、油冷器及旧接管。现场照片用于参考软管和接头外形。泵滤组件与箱体上的具体接口、流向和分油方式尚未核实。上方软管在箱体前截断，黄色环带表示接点待核。只有氟泵柜的供回液管沿底座内侧敷设。供液经泵进入蒸发区，两相工质通过紫色短管进入同架冷凝排，冷凝液回储液罐。启用假设油向后，橙色与黄色箭头表示拟定流向，光点仅作流动示意。</p>
               <p>舱内方案用高低鞍座托住换热芯体，进排风道各设软接，舱顶另设百叶进风口和双风机。芯体已按净空缩小，未核算等效散热量。舱顶方案将风机与芯体共架。白色电控柜左侧为储液泵柜。表针为静态示意，不代表实测压力。油路、风道、穿舱点和接口均为布置假设，内部流道按原理简化。故障画面为保护完成后的状态。</p>
               <p>仅供布置和原理演示。需现场核对翅片尺寸、设备铭牌、油温、夏季舱温、热负荷与油流量，再验证工质、压力、换热能力、管路接口、穿舱防水、屋面承载与检修空间。</p>
-              <p><a href="https://www.hydac.com.au/pub/media/Ourcompanies/c/o/components_systems_and_service_for_wind_turbines.pdf#page=4" target="_blank" rel="noopener">齿轮箱油路资料</a> · <a href="https://www.mdpi.com/1996-1073/17/24/6347" target="_blank" rel="noopener">泵驱两相循环资料</a></p>
+              <p><a href="https://patents.google.com/patent/CN217736231U/zh" target="_blank" rel="noopener">其他机型的油路示例</a> · <a href="https://www.mdpi.com/1996-1073/17/24/6347" target="_blank" rel="noopener">泵驱两相循环资料</a></p>
             </details>
           </div>
         </section>
@@ -225,6 +226,6 @@
       </aside>
     </main>
   </div>
-  <script type="module" src="./app.js?v=hoses2"></script>
+  <script type="module" src="./app.js?v=rad3"></script>
 </body>
 </html>

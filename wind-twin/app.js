@@ -1,10 +1,10 @@
-import {insideViews} from './inside.js?v=hoses2';
-import {concepts} from './concepts.js?v=hoses2';
+import {insideViews} from './inside.js?v=rad3';
+import {concepts} from './concepts.js?v=rad3';
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { DRACOLoader } from './vendor/loaders/DRACOLoader.js';
-import { prepareTurbine, setTransparency, turbines } from './turbines.js?v=hoses2';
-import { createTour } from './tour.js';
+import { prepareTurbine, setTransparency, turbines } from './turbines.js?v=rad3';
+import { createTour } from './tour.js?v=rad3';
 
 const $ = (selector) => document.querySelector(selector);
 const viewport = $('#viewport');
@@ -236,12 +236,12 @@ function selectView(name) {
   if(name&&active?.junctions)setTransparency(active.junctions,name==='cooling-oil'?91:0);
   const oil=name==='cooling-oil'||(!name&&$('#viewport').classList.contains('top-return')), cabinet=name==='cooling-receiver';
   $('#viewport').classList.toggle('top-return',oil);
-  $('[data-view="cooling-oil"]').textContent=oil?'返回总览':'上部回油';
+  $('[data-view="cooling-oil"]').textContent=oil?'返回总览':'上方油管';
   $('#cabinet-focus').setAttribute('aria-pressed',String(cabinet));
   const direct = name==='cooling-direct';
   $('#oil-note').hidden=!(oil||cabinet||direct);
-  $('#oil-note').textContent=direct?'粗软管由箱体下部接至油泵。热油从泵滤组件侧口经橙色箭头软管沿箱体上行。':
-    oil?'接线盒已淡化。黄色箭头沿箱体上方返回齿轮箱上部侧口。箱内分配油道见系统剖视，接口与流向为示意。':'两根氟管从柜体左下方接入，沿柜内左壁连接泵后过滤回路和储液罐。表针仅作示意。';
+  $('#oil-note').textContent=direct?'软管外形参考现场照片，泵滤组件接口与油向为布置假设，实际接法待核。':
+    oil?'接线盒已淡化。黄环为示意管端，未接入箱体。原模型该处无油孔，实际接点和油向待原厂图纸核对。':'两根氟管从柜体左下方接入，沿柜内左壁连接泵后过滤回路和储液罐。表针仅作示意。';
   active?.cooling?.setSaddleView(name==='cooling-saddle');
   $('#view-saddle').textContent=name==='cooling-saddle'?'返回芯体':'看支架';
   $('#view-fans').textContent=name==='cooling-condenser'?'返回舱内':'看舱外风机';
@@ -463,6 +463,7 @@ async function show(id) {
       coolingCovers.checked = false;
       model.cooling.setLayout(location.hash.split('/')[2]==='roof'?'roof':'inside');
       model.cooling.setOpen(false);
+      model.cooling.setOilDirections($('#oil-direction').checked);
       syncCooling(coolingModes.find(button => button.getAttribute('aria-pressed') === 'true').dataset.cooling);
     } else {
       tour.setModel(model);
@@ -793,13 +794,19 @@ for (const button of viewButtons) button.addEventListener('click', () => {
 for (const button of modeButtons) button.addEventListener('click', () => setMode(button.dataset.mode));
 for (const { slider } of opacityControls) slider.addEventListener('input', syncParts);
 doorSwitch.addEventListener('change', () => invalidate());
+$('#oil-direction').addEventListener('change',e=>{
+  if(!active?.cooling)return;
+  active.cooling.setOilDirections(e.target.checked);
+  if(e.target.checked)setCoolingPlayback(true);
+  invalidate();
+});
 function updateConcept(){
   const c=active?.cooling;if(!c)return;
   const item=concepts.find(k=>k.id===c.design);
   const link=$('#system-link');
   link.href='./systems/'+item.id+'.html?layout='+c.layout;
   $('#quick-system').href=link.href;$('#quick-system').hidden=c.mode==='stock';
-  link.textContent='3D 系统剖视　'+item.no+' '+item.name+'　↗';
+  link.textContent='散热器结构与流道　'+item.no+' '+item.name+'　↗';
   const stock=c.mode==='stock';
   const inside=c.layout==='inside';
   for(const b of document.querySelectorAll('[data-install]'))b.setAttribute('aria-pressed',String(!stock&&b.dataset.install===c.layout));

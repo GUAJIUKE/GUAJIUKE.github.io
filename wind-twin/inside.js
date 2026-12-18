@@ -1,4 +1,4 @@
-import {oilLines} from './oil-lines.js?v=hoses2';
+import {oilLines} from './oil-lines.js?v=rad3';
 import {refrigerantLines} from './pump-cabinet.js';
 // The fan deck, housing and cooler sit on different structures. Dimensions are
 // measured in the normalized scene of turbine A, not fabrication dimensions.

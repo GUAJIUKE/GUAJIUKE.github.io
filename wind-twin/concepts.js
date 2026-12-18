@@ -30,6 +30,8 @@ export function buildConcepts(api) {
       link=branch(pipes,'connections'), lid=branch(condenser.housing,'fan-deck');
     menus.push([id,groups]);
     function draw(root,fn) {
+      // Detail views consume the same component dimensions before material batching.
+      if(api.detail) return fn(api.detail(root===lid?'lid':root===bank?'bank':root===link?'links':'core'));
       batch(root,({box,cylinder,tube,add})=>{
         const b=(x,y,z,w,h,d,m,rz=0,ry=0)=>add(new THREE.BoxGeometry(w/1000,h/1000,d/1000)
           .rotateZ(rz).rotateY(ry).translate(...P([x,y,z])),m);
@@ -278,11 +280,15 @@ export function buildConcepts(api) {
     }
     draw(link,({flow,c})=>{
       flow([hot,[hot[0],-1,hot[2]],[oilIn[0],-1,oilIn[2]],oilIn],'oil',5.5);
-      flow([oilOut,[oilOut[0],-1,oilOut[2]],[back[0],-1,back[2]],back],'oil',5.5);
+      // Keep the oil return clear of the condensate coupling below the layered core.
+      const oilRoute=id==='layers'?[[359,-1,88],[359,-1,61],[172,-1,61],[141,-1,88]]:
+        [[oilOut[0],-1,oilOut[2]],[back[0],-1,back[2]]];
+      flow([oilOut,...oilRoute,back],'oil',5.5);
       if(staged)flow([supply,[193,8,-96],[193,61,-96],feed],'water',4.5);
       else flow([supply,[feed[0],8,-96],[feed[0],8,feed[2]],feed],'water',4.5);
       if(!wing){
         if(staged || circular)flow([exit,entry],'gas',6);
+        else if(id==='layers')flow([exit,[359,104,0],[359,104,-17],[26,104,-17],[26,104,-63],entry],'gas',5);
         else flow([exit,[exit[0],92,exit[2]],[entry[0],92,exit[2]],[entry[0],92,entry[2]],entry],'gas',5);
         if(staged)flow([drain,[13,93,10],[13,93,102],[13,16,102],[320,16,102],ret],'water',4.5);
         else if(standardRear)flow([drain,[389,12,-63],[389,12,102],[320,12,102],ret],'water',4.5);
@@ -293,7 +299,7 @@ export function buildConcepts(api) {
   }
   return (selected,inspect=false)=>{
     for(const [id,groups] of menus)for(const group of groups)group.visible=id===selected;
-    drawer.position.set(0,inspect ? .022:0,inspect ? .083:0);
+    if(drawer)drawer.position.set(0,inspect ? .022:0,inspect ? .083:0);
   };
 }
 

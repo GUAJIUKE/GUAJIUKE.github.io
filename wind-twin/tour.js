@@ -1,5 +1,5 @@
 import { Color, Vector3 } from 'three';
-import { coolingTour } from './cooling.js';
+import { coolingTour } from './cooling.js?v=rad3';
 
 const mainSteps = [
   { view: 'overview', title: '整机外观', marker: '轮毂', hint: '拖动查看整机。按住空格可保持朝向并上升。' },

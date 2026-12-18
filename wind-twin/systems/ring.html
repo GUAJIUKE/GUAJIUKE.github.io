@@ -1,23 +1,23 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>06 环形围芯 · 风氟联动系统剖视</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="system.css">
+<title>06 环形围芯 · 风氟联动散热器结构</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="system.css?v=rad3">
 <script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
 </head>
 <body data-design="ring">
-<header><a id="back" href="../#cooling/ring/inside/layout">←　风机整机</a><h1>风氟联动 · 系统剖视</h1>
+<header><a id="back" href="../#cooling/ring/inside/layout">←　风机整机</a><h1>风氟联动散热器</h1>
 <div class="modes"><button id="low" aria-pressed="false">仅风冷</button><button id="high" aria-pressed="true">风氟联动</button></div>
 <button id="play">Ⅱ　暂停</button></header>
 <nav aria-label="方案切换"><a href="split.html">01　左右并列</a><a href="layers.html">02　交替层叠</a><a href="flat.html">03　嵌入扁管</a><a href="staged.html">04　分段复合</a><a href="vee.html">05　V 形双翼</a><a aria-current="page" href="ring.html">06　环形围芯</a><a href="drawer.html">07　双抽屉换芯</a></nav>
-<main><section id="stage" aria-label="三维系统"><canvas aria-label="拖动环绕，滚轮缩放，右键平移，双击聚焦" tabindex="0"></canvas>
-<div class="tools"><button id="xray" aria-pressed="false">◇ 透视</button><button id="labels" aria-pressed="true">标注</button><button id="reset">↺ 复位</button></div>
-<div id="pins"></div><div id="legend"></div>
+<main><section id="stage" aria-label="散热器结构与流道"><canvas aria-label="拖动环绕，滚轮缩放，右键平移，双击聚焦" tabindex="0"></canvas>
+<div class="tools"><button id="xray" aria-pressed="false">流道透视</button><button id="labels" aria-pressed="true">标注</button><button id="reset">↺ 复位</button></div>
+<div id="pins"></div><div id="explode-panel"><button id="explode-toggle">拆解总成</button><input aria-label="结构分解程度" id="explode" type="range" min="0" max="100" step="1" value="0"><output for="explode" id="explode-value">0%</output></div><div id="legend"></div>
 <div id="error" hidden>无法初始化三维视图，请使用支持 WebGL 2 的浏览器打开。</div>
 </section>
 <aside><h2>06 环形围芯</h2><p id="intro"></p>
-<h3>循环讲解</h3><div id="steps"></div>
+<h3>结构与流道</h3><div id="steps"></div>
 <p id="explain" aria-live="polite"></p><div id="caution"></div>
 <footer><button id="prev">‹　上一步</button><button id="next">下一步　›</button></footer>
-<small>原理示意 · 展开布置，非安装比例<br>接口、箱内油道与分流关系待实机核对</small>
-</aside></main><script type="module" src="system.js"></script></body></html>
+<small>共架结构示意 · 接口与流道待样机验证<br>箭头表示方向，颜色分段不代表实测相态</small>
+</aside></main><script type="module" src="system.js?v=rad3"></script></body></html>
