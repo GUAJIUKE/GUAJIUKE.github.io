@@ -27,3 +27,33 @@ aside{width:clamp(292px,25.5%,395px);overflow:auto;display:flex;flex-direction:c
 @media(max-height:810px){#steps button{padding:5px 10px}#steps{gap:4px}#explain{font-size:14px}#intro{font-size:13px}}
 @media(max-width:790px){#stage{height:clamp(396px,100vw,560px)}#explode-panel{bottom:58px;gap:8px;padding:4px 9px 4px 4px}#explode-toggle{font-size:12px;padding:5px 9px}#explode-value{font-size:12px}#steps button{padding:7px 2px;font-size:12px}#steps svg{width:14px}}
 @media(max-width:360px){#steps svg{display:none}}
+
+/* Keep the canvas, flow legend and assembly slider in view on short screens. */
+@media (orientation: landscape) and (max-height: 550px) and (min-width: 560px) {
+  body { height: 100dvh; min-height: 0; }
+  header { padding: 4px 9px; gap: 7px; flex-wrap: nowrap; }
+  header a, h1 { font-size: 14px; white-space: nowrap; }
+  header a { padding-right: 9px; }
+  h1 { min-width: 0; }
+  .modes { margin-left: auto; flex: none; }
+  header button, nav a, .tools button, #explode-toggle { font-size: 12px; padding: 5px 8px; }
+  #play { min-width: 68px; }
+  nav { scrollbar-width: none; }
+  main { display: flex; padding: 5px; gap: 6px; }
+  #stage { height: auto; min-width: 0; }
+  .tools { left: 5px; top: 5px; gap: 4px; }
+  aside { width: clamp(204px, 29vw, 282px); overflow-y: auto; margin: 0; padding: 10px; }
+  #steps { grid-template-columns: 1fr 1fr; }
+  #steps button { font-size: 12px; padding: 7px 3px; gap: 3px; justify-content: center; }
+  #steps svg, #steps button:after { display: none; }
+  footer button { font-size: 13px; padding: 6px 2px; }
+  #legend { display: flex; flex-wrap: nowrap; inset: auto 4px 4px; font-size: 10px; padding: 3px; gap: 1px; }
+  #legend i { width: 7px; margin-right: 4px; }
+  #explode-panel { bottom: 31px; padding: 3px 6px; gap: 6px; }
+  #pins span { font-size: 10px; padding: 2px 4px; }
+}
+@media (orientation: landscape) and (max-height: 350px) and (min-width: 560px) {
+  #explode-panel { bottom: 25px; padding-block: 1px; }
+  #explode-toggle { padding-block: 3px; }
+  #legend { bottom: 1px; padding-block: 2px; }
+}
