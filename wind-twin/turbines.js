@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
-import { buildCooling, coolingViews, fitAirIntake, prepareRoofPenetrations } from './cooling.js?v=rad3';
+import { buildCooling, coolingViews, fitAirIntake, prepareRoofPenetrations } from './cooling.js?v=unit2';
 import { shellMaps } from './neutral.js?v=test-name1';
 
 export const turbines = {

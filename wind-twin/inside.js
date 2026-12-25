@@ -1,5 +1,5 @@
 import {oilLines} from './oil-lines.js?v=rad3';
-import {refrigerantLines} from './pump-cabinet.js';
+import {refrigerantLines} from './pump-cabinet.js?v=unit2';
 // The fan deck, housing and cooler sit on different structures. Dimensions are
 // measured in the normalized scene of turbine A, not fabrication dimensions.
 export const compactScale = [.49,.56,.62];
@@ -7,6 +7,7 @@ const [sx,sy,sz] = compactScale;
 export const compactOffset = [.163-.167*sx,21.104-21.267*sy,.027*(1-sz)];
 const port=([x,y,z])=>[.163+sx*x/1000,21.104+sy*y/1000,.027+sz*z/1000];
 export const insideViews = {
+  'cooling-loop':{eye:[.842,21.393,-.522],at:[.535,21.02,.15],cutaway:true},
   'cooling-evaporator':{eye:[.447,21.314,.342],at:[.26,21.145,.028],cutaway:true},
   'cooling-condenser':{eye:[.409,21.521,-.286],at:[.26,21.24,-.013]},
   'cooling-direct':{eye:[.687,21.126,.698],at:[.435,20.959,.138],cutaway:true},
@@ -156,11 +157,15 @@ const centers=[.213,.309];
   }
   // All oil and refrigerant pipes stay below the roof. Port locations are derived
   // from the exact same transform as the modular inlet and drain connections.
-  batch(indoorPipes,({tube,cylinder})=>{
-    const hot=port([41,-5,88]),cold=port([141,-5,88]),supply=port([79,8,-121]),ret=port([320,8,89]);
+  const oil=new THREE.Group();oil.name='external-oil';indoorPipes.add(oil);
+  const hot=port([41,-5,88]),cold=port([141,-5,88]),supply=port([79,8,-121]),ret=port([320,8,89]);
+  batch(oil,({tube,cylinder})=>{
     oilLines({pipe,tube,cylinder,oilHot,oilCool,braze},hot,cold);
-    refrigerantLines({pipe,tube,liquid},supply,ret);
-    for(const p of [hot,cold,ret,supply])cylinder(p,[p[0],p[1]-.007,p[2]],(p===hot||p===cold) ? .007 : .006,braze,8);
+    for(const p of [hot,cold])cylinder(p,[p[0],p[1]-.007,p[2]],.007,braze,8);
+  });
+  batch(indoorPipes,({tube,cylinder})=>{
+    refrigerantLines({pipe,tube,cylinder,material,liquid},supply,ret);
+    for(const p of [ret,supply])cylinder(p,[p[0],p[1]-.007,p[2]],.006,braze,8);
   });
   return selected=>{for(const [id,land] of rests)land.visible=id===selected;};
 }

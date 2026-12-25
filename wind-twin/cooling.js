@@ -1,13 +1,15 @@
 import {oilLines} from './oil-lines.js?v=rad3';
-import {pumpCabinet,cabinetView,refrigerantLines} from './pump-cabinet.js';
-import {buildInside,compactScale,compactOffset} from './inside.js?v=rad3';
-import {concepts,buildConcepts} from './concepts.js?v=rad3';
+import {pumpCabinet,cabinetView,portViews,refrigerantLines} from './pump-cabinet.js?v=unit2';
+import {buildInside,compactScale,compactOffset} from './inside.js?v=unit2';
+import {concepts,buildConcepts} from './concepts.js?v=unit2';
 import * as THREE from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 
 export const coolingViews = {
   'cooling-evaporator': { eye: [.480,21.55,.391], at: [.367,21.321,.027] },
   'cooling-receiver': cabinetView,
+  ...portViews,
+  'cooling-loop':{eye:[.848,21.45,-.58],at:[.531,21.055,.148],cutaway:true},
   'cooling-direct':{eye:[.538,21.244,.751],at:[.395,21.061,.122],cutaway:true},
   'cooling-oil':{eye:[.942,21.425,.488],at:[.448,21.008,.094],cutaway:true},
   'cooling-condenser': { eye: [.283,21.785,.21], at: [.367,21.323,.025] },
@@ -21,8 +23,8 @@ export function coolingTour(mode,design='staged',layout='roof') {
     { view:'cooling-evaporator', title:stock ? '齿轮箱原机风冷' : concept.name, marker:stock ? '原机油冷器' : '油氟换热区',
       hint:stock ? '舱外风扇经风道直吹油冷器翅片，带走齿轮箱润滑油的热量。' : concept.description,
       anchor:stock ? [.2,21.11,.13] : [design==='split' ? .267 : .367,21.313,.083] },
-    ...(stock ? [] : [{ view:'cooling-receiver', title:'电控柜左侧泵柜', marker:'储液罐与氟泵',
-      hint:'供液管和回液管经柜体左下角接入，立管收在柜内。左侧为氟泵和过滤器，右侧为储液罐。', anchor:[.867,20.938,.38] }]),
+    ...(stock ? [] : [{ view:'cooling-receiver', title:'30 L 分体式氟泵柜', marker:'储液罐与氟泵',
+      hint:'柜顶卧罐接 A 口冷凝回液，罐底经粗滤网供泵。泵后经过 V2、F2，从 B 口送入换热芯体。紫色管为泵尾逆循环。', anchor:[.888,20.986,.313] }]),
     { view:'cooling-condenser', title:stock ? '舱外直吹风扇' : '轮毂侧舱顶冷凝器', marker:stock ? '原风冷送风' : '冷凝散热区',
       hint:stock ? '单风扇从舱外向下送风。按 6 查看下方的油冷器和润滑油管。' :
         '新总成替换旧风扇、风道和油冷器。合盖可见顶部风机，开盖查看冷凝排。', anchor:stock ? [.235,21.275,.025] : [.367,21.378,.027] },
@@ -44,10 +46,18 @@ export function coolingTour(mode,design='staged',layout='roof') {
       hint:'支架从齿轮箱两侧托起换热芯体和冷凝排。下方为减振座，上方软接风道通往舱顶。',anchor:[.26,21.14,.102]});
     Object.assign(steps[2],{title:'舱外双风机',marker:'舱顶抽风',
       hint:'室外空气从后侧百叶进入，经过舱内芯体，由独立固定在舱顶的双风机向上排出。',anchor:[.26,21.266,.027]});
-    Object.assign(steps[3],{hint:'油管贴近箱体侧面，上方管端留空待核。氟管沿底座内侧通往泵柜。'});
+    Object.assign(steps[3],{hint:'油管贴近箱体侧面，上方管端留空待核。回液管沿舱壁接上口 A，供液管从下口 B 沿底座内侧接芯体。'});
     parts.find(p=>p.id==='condenser').view='cooling-evaporator';
     parts.splice(1,0,{id:'carrier',label:'支架、风道与双风机',view:'cooling-evaporator'});
   }
+  if(!stock)steps.push(
+    {view:'cooling-a',title:'A · 冷凝回液',marker:'DN25 回液',anchor:[.821,21.01517,.33593],
+      hint:'自冷凝排沿舱壁回液，通过上方活接和 V4 从罐顶进入。相邻紫管为独立的泵尾逆循环。'},
+    {view:'cooling-b',title:'B · 氟泵供液',marker:'DN25 供液',anchor:[.821,20.85215,.33593],
+      hint:'从泵出口经 V2、F2 精滤桶至下方活接，沿侧面下行，折入通道板下方。'},
+    {view:'cooling-loop',title:'泵柜与换热总成',marker:'供回液回路',anchor:[.783,21.02,.355],
+      hint:'隐藏风机其余部件。蓝管供液，青管回液。按 7 回到柜体，按 9 查看机舱内安装位置。'}
+  );
   steps.push({view:'cooling-oil',title:'上方油管 · 接点待核',marker:'接口未确认',
     hint:'黄环标出示意管端，原模型在该处没有油口。走向参考照片，接口位置和油向需按原机润滑图确认。',
     anchor:[.575,20.994,.110]});
@@ -156,15 +166,6 @@ export function route(points, corner = 0.024) {
   return curve;
 }
 
-function cylinderHead(radius, height, center, top) {
-  const profile = Array.from({ length: 9 }, (_, i) => {
-    const angle = i * Math.PI / 16;
-    return new THREE.Vector2(radius * Math.cos(angle), height * Math.sin(angle));
-  });
-  const cap = new THREE.LatheGeometry(top ? profile : profile.map(p => new THREE.Vector2(p.x, -p.y)).reverse(), 24);
-  return cap.translate(...center);
-}
-
 export function buildCooling(originalCooling=[]) {
   const group = new THREE.Group();
   group.name = 'Gearbox_oil_cooling';
@@ -271,13 +272,20 @@ export function buildCooling(originalCooling=[]) {
     oilLines({pipe,tube,cylinder,oilHot,oilCool,braze},[.128,21.1,.152],[.357,21.079,-.100]);
   });
   for(const path of running)path.stock=true;
-  pumpCabinet({THREE,receiver,batch,material,route,pipe,cylinderHead,liquid});
+  pumpCabinet({THREE,receiver,running});
   const firstExternal=running.length;
   const externalLines = new THREE.Group();pipes.add(externalLines);
-  batch(externalLines, ({ add,cylinder,tube }) => {
+  const roofOil=new THREE.Group(), sleeves=new THREE.Group();
+  roofOil.name='external-oil'; sleeves.name='roof-collars';
+  externalLines.add(roofOil,sleeves);
+  batch(roofOil, ({cylinder,tube}) => {
     // The gearbox supply and return now terminate on the replacement unit.
     oilLines({pipe,tube,cylinder,oilHot,oilCool,braze},[.208,21.262,.115],[.308,21.262,.115]);
-    refrigerantLines({pipe,tube,liquid},[.246,21.275,-.094],[.487,21.275,.116],true);
+  });
+  batch(externalLines, ({cylinder,tube}) => {
+    refrigerantLines({pipe,tube,cylinder,material,liquid},[.246,21.275,-.094],[.487,21.275,.116],true);
+  });
+  batch(sleeves, ({add,cylinder})=>{
     for (const [x,z,r] of roofPorts) {
       add(new THREE.RingGeometry(r,r+.010,24).rotateX(-Math.PI/2).translate(x,21.227,z),coated);
       cylinder([x,21.214,z],[x,21.251,z],r+.001,seam,24,true);
@@ -328,8 +336,8 @@ export function buildCooling(originalCooling=[]) {
   const supportFor=buildInside({THREE,batch,material,makeFan,pipe,fans,carrier,indoorPipes,stream,oilHot,oilCool,liquid,braze});
   for(const p of running.slice(firstIndoor))p.layout='inside';
   const compact=concepts.flatMap(({id})=>['oil-evap','condensing','connections'].map(s=>group.getObjectByName(id+'-'+s)));
-  const paths = running.map(({path,color,length,radius,auxiliary,id,stock,layout}) => {
-    const count=Math.max(2,Math.ceil(length/(id ? .067 : .125)));
+  const paths = running.map(({path,color,length,radius,auxiliary,id,stock,layout,skid}) => {
+    const count=Math.max(2,Math.ceil(length/(skid ? .032 : id ? .067 : auxiliary ? .085 : .125)));
     const dotMaterial = new THREE.MeshBasicMaterial({color});
     const oilLine=!id&&!auxiliary;
     const mesh = new THREE.InstancedMesh(oilLine?flowArrow:beadShape,dotMaterial,count);
@@ -342,12 +350,13 @@ export function buildCooling(originalCooling=[]) {
   const marker = new THREE.Object3D();
   const point = new THREE.Vector3();
   let elapsed = 0;
-  let runningDemo = false, showOilDirections = false;
+  let runningDemo = false, showOilDirections = false, loopOnly=false;
+  const indoorOil=indoorPipes.getObjectByName('external-oil');
 
   let mode='high', design='staged', inspect=false,layout='roof',opened=false,saddleView=false;
   function setOpen(open){
     opened=open;
-    for(const housing of housings)housing.visible=!open;
+    for(const housing of housings)if(housing!==receiver.housing)housing.visible=!open;
     condenser.housing.visible=!open&&layout==='roof';
   }
   function setLayout(value){
@@ -375,7 +384,7 @@ export function buildCooling(originalCooling=[]) {
     indoorPipes.visible=indoor&&!saddleView;
     if(inspect){condenser.root.visible=false;pipes.visible=false;receiver.root.visible=false;}
     for(const item of paths){
-      item.mesh.visible=(!item.oilLine||showOilDirections)&&!inspect && !(saddleView&&item.layout==='inside') && (stock?!!item.stock:!item.stock&&(!item.layout||item.layout===layout)&&(!item.id||item.id===design)&&(!item.auxiliary||hot));
+      item.mesh.visible=(!item.oilLine||(showOilDirections&&!loopOnly))&&!inspect && !(saddleView&&item.layout==='inside') && (stock?!!item.stock:!item.stock&&(!item.layout||item.layout===layout)&&(!item.id||item.id===design)&&(!item.auxiliary||hot));
     }
     for(const {arrow,auxiliary,id} of airStreams){
       arrow.visible=!inspect&&(stock?!id:(indoor?(id==='indoor'||id==='intake'):id===design)&&mode!=='start'&&(!auxiliary||hot));
@@ -428,12 +437,19 @@ export function buildCooling(originalCooling=[]) {
   }));
   return {
     group, highlights, setPlayback, animate, setMode,
+    setLoopOnly(value){
+      loopOnly=value;
+      indoorOil.visible=roofOil.visible=sleeves.visible=!value;
+      setMode(mode);
+    },
     setInspect(value){inspect=value;setMode(mode);},
     setOilDirections(value){showOilDirections=value;setMode(mode);},
     get inspecting(){return inspect;},
     setDesign, get design(){return design;},
     get mode() { return mode; },
     get playing() { return runningDemo && group.visible; },
+    setCabinetOpen(value){receiver.housing.visible=!value;},
+    get cabinetOpen(){return !receiver.housing.visible;},
     setOpen, setLayout, setSaddleView(value){if(value!==saddleView){saddleView=value;setMode(mode);}}, get layout(){return layout;},
   };
 }

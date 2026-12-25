@@ -1,10 +1,10 @@
-import {insideViews} from './inside.js?v=rad3';
-import {concepts} from './concepts.js?v=rad3';
+import {insideViews} from './inside.js?v=unit2';
+import {concepts} from './concepts.js?v=unit2';
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { DRACOLoader } from './vendor/loaders/DRACOLoader.js';
-import { prepareTurbine, setTransparency, turbines } from './turbines.js?v=rad3';
-import { createTour } from './tour.js?v=rad3';
+import { prepareTurbine, setTransparency, turbines } from './turbines.js?v=unit2';
+import { createTour } from './tour.js?v=unit2';
 
 const $ = (selector) => document.querySelector(selector);
 const viewport = $('#viewport');
@@ -126,6 +126,26 @@ let wantedFov = 48;
 let focusDistance = 1;
 let dragDistance = 0, refocus = false;
 let currentView;
+const isCabinetView=v=>['cooling-receiver','cooling-a','cooling-b'].includes(v);
+let cabinetLens=null;
+let loopOnly=false;
+function circuitView(enabled){
+  if(loopOnly===enabled)return;
+  loopOnly=enabled;
+  // Both parents use the same coordinates. Keep the complete turbine away
+  // from the circuit while transparency sliders and drive controls change.
+  if(enabled){
+    stage.add(active.cooling.group);
+    stage.remove(active.group);
+  }else{
+    active.group.add(active.cooling.group);
+    stage.add(active.group);
+  }
+  active.cooling.setLoopOnly(enabled);
+  $('#loop-focus').textContent=enabled?'返回机舱':'回路全景';
+  $('#loop-focus').setAttribute('aria-pressed',String(enabled));
+  invalidate();
+}
 let transition;
 let precision = false;
 let playing = false;
@@ -187,6 +207,11 @@ function updateCamera(time) {
     camera.position.copy(cameraPosition);
     camera.quaternion.copy(cameraRotation);
   }
+  // Inspect from the aisle without looking through the generator. Keep
+  // the near plane just ahead of the skid even on portrait screens.
+  const near=cabinetLens && mode==='orbit' && active?.cooling?.mode!=='stock'
+      ? Math.max(.003,distance-(cabinetLens==='cooling-receiver'?.112:.110)) : .003;
+  if(Math.abs(camera.near-near)>1e-6){camera.near=near;camera.updateProjectionMatrix();}
   const bearing = (Math.round(THREE.MathUtils.radToDeg(yaw)) % 360 + 360) % 360;
   if (bearing !== previousBearing) {
     $('#bearing').value = `${String(bearing).padStart(3, '0')}°`;
@@ -233,15 +258,23 @@ function reset() {
 function selectView(name) {
   if (currentView === name) return;
   currentView = name;
+  if(name){
+    circuitView(name==='cooling-loop');
+    cabinetLens=isCabinetView(name)?name:null;
+  }
+  $('#skid-views').hidden=!(loopOnly||cabinetLens);
   if(name&&active?.junctions)setTransparency(active.junctions,name==='cooling-oil'?91:0);
-  const oil=name==='cooling-oil'||(!name&&$('#viewport').classList.contains('top-return')), cabinet=name==='cooling-receiver';
+  const oil=name==='cooling-oil'||(!name&&$('#viewport').classList.contains('top-return')), cabinet=isCabinetView(name);
   $('#viewport').classList.toggle('top-return',oil);
   $('[data-view="cooling-oil"]').textContent=oil?'返回总览':'上方油管';
   $('#cabinet-focus').setAttribute('aria-pressed',String(cabinet));
+  if(active?.cooling)updateConcept();
   const direct = name==='cooling-direct';
-  $('#oil-note').hidden=!(oil||cabinet||direct);
-  $('#oil-note').textContent=direct?'软管外形参考现场照片，泵滤组件接口与油向为布置假设，实际接法待核。':
-    oil?'接线盒已淡化。黄环为示意管端，未接入箱体。原模型该处无油孔，实际接点和油向待原厂图纸核对。':'两根氟管从柜体左下方接入，沿柜内左壁连接泵后过滤回路和储液罐。表针仅作示意。';
+  $('#oil-note').hidden=!(oil||cabinet||direct||loopOnly);
+  $('#oil-note').textContent=loopOnly?'回路单看 · 蓝管从 B 供液，青管由冷凝排回 A。点击“返回机舱”恢复整机。':name==='cooling-a'?'A · DN25　冷凝器 → 沿舱壁回液 → 右上活接 → V4 → 30 L 卧罐顶部。':
+    name==='cooling-b'?'B · DN25　泵出口 → V2 → F2 精滤桶 → 右下活接 → 板下管路 → 芯体底部。':
+    direct?'软管外形参考现场照片，泵滤组件接口与油向为布置假设，实际接法待核。':
+    oil?'接线盒已淡化。黄环为示意管端，未接入箱体。原模型该处无油孔，实际接点和油向待原厂图纸核对。':'上口 A 接冷凝回液，下口 B 经底座内侧供液。紫色管为泵尾逆循环。';
   active?.cooling?.setSaddleView(name==='cooling-saddle');
   $('#view-saddle').textContent=name==='cooling-saddle'?'返回芯体':'看支架';
   $('#view-fans').textContent=name==='cooling-condenser'?'返回舱内':'看舱外风机';
@@ -272,8 +305,8 @@ function goToView(name, animate = true) {
   if (!active) return;
   if(active.cooling?.inspecting && name!=='cooling-evaporator')exitIsolation();
   const stock = active.cooling?.mode === 'stock';
-  if (stock && name === 'cooling-receiver') return;
-  if(name==='cooling-receiver')setOpenCore(true);
+  if (stock && (isCabinetView(name)||name==='cooling-loop')) return;
+  if(name==='cooling-loop')setOpenCore(true);
   const view = stock && name === 'cooling-evaporator'
     ? { eye:[.382,21.262,.624], at:[.266,21.127,.097],cutaway:true }
     : stock && name === 'cooling-condenser'
@@ -311,7 +344,7 @@ function goToView(name, animate = true) {
     eye.fromArray(view.eye);
     if (name === 'drive' || isCoolingView) {
       const center = new THREE.Vector3().fromArray(view.at);
-      eye.sub(center).multiplyScalar(THREE.MathUtils.clamp((name==='cooling-oil'?1.13:0.78) / camera.aspect, 1, 2)).add(center);
+      eye.sub(center).multiplyScalar(THREE.MathUtils.clamp((name==='cooling-oil'?1.13:name==='cooling-loop'?1.29:0.78) / camera.aspect, 1, 2)).add(center);
     }
     if(!stock && name==='cooling-evaporator'){
       eye.sub(new THREE.Vector3().fromArray(view.at)).multiplyScalar(THREE.MathUtils.clamp(1.16/Math.max(camera.aspect,.4),.89,1.55)).add(new THREE.Vector3().fromArray(view.at));
@@ -370,6 +403,7 @@ function syncCooling(mode, focus = false) {
   if (!active?.cooling) return;
   if(active.cooling.inspecting && active.cooling.mode!==mode)exitIsolation();
   const stock = mode === 'stock';
+  if(stock)circuitView(false);
   active.cooling.setMode(mode);
   const inside=active.cooling.layout==='inside';
   active.cooling.showRoofPorts(!stock,inside);
@@ -387,7 +421,7 @@ function syncCooling(mode, focus = false) {
   $('[data-view="cooling-evaporator"] span').textContent = stock ? '原油冷器' : inside?'舱内芯体':'油氟芯体';
   coolingCovers.closest('label').hidden = stock;
   updateConcept();
-  const view = focus && (!currentView?.startsWith('cooling-') || (stock && ['cooling-receiver','cooling-saddle'].includes(currentView)))
+  const view = focus && (!currentView?.startsWith('cooling-') || (stock && ['cooling-receiver','cooling-a','cooling-b','cooling-loop','cooling-saddle'].includes(currentView)))
     ? 'cooling-layout' : currentView;
   tour.setModel(active, view);
   if (focus && (view !== currentView || view === 'cooling-condenser' || view==='cooling-evaporator')) goToView(view);
@@ -440,7 +474,7 @@ async function show(id) {
     if(active.cooling?.inspecting)exitIsolation();
     setCoolingPlayback(false);
     tour.setModel(null);
-    stage.remove(active.group);
+    circuitView(false);cabinetLens=null;viewport.classList.remove('skid-detail');stage.remove(active.group);
     active = null;
     invalidate();
   }
@@ -462,7 +496,7 @@ async function show(id) {
     if (model.cooling) {
       coolingCovers.checked = false;
       model.cooling.setLayout(location.hash.split('/')[2]==='roof'?'roof':'inside');
-      model.cooling.setOpen(false);
+      model.cooling.setOpen(false);model.cooling.setCabinetOpen(false);
       model.cooling.setOilDirections($('#oil-direction').checked);
       syncCooling(coolingModes.find(button => button.getAttribute('aria-pressed') === 'true').dataset.cooling);
     } else {
@@ -489,7 +523,7 @@ async function show(id) {
       syncCooling('high');setOpenCore(location.hash.split('/')[3]!=='direct');
       setCoolingPlayback(!reducedMotion.matches);
     }
-    const detailView={direct:'cooling-direct',oil:'cooling-oil',pump:'cooling-receiver',layout:'cooling-layout'}[location.hash.split('/')[3]];
+    const detailView={direct:'cooling-direct',oil:'cooling-oil',pump:'cooling-receiver',loop:'cooling-loop',inlet:'cooling-a',outlet:'cooling-b',layout:'cooling-layout'}[location.hash.split('/')[3]];
     goToView(exteriorView() || (detail ? (detailView || 'cooling-evaporator') : 'overview'), false);
   } catch (error) {
     if (ticket !== pending) return;
@@ -812,19 +846,33 @@ function updateConcept(){
   for(const b of document.querySelectorAll('[data-install]'))b.setAttribute('aria-pressed',String(!stock&&b.dataset.install===c.layout));
   $('#inside-actions').hidden=stock||!inside;
   $('#cabinet-focus').disabled=stock;
+  const detail=({'cooling-a':'inlet','cooling-b':'outlet','cooling-loop':'loop','cooling-layout':'layout','cooling-oil':'oil','cooling-direct':'direct'})[currentView]||'pump';
+  const unitURL='./cabinet.html?design='+item.id+'&layout='+c.layout+'&view='+detail;
+  $('#cabinet-link').href=unitURL;
+  $('#chosen-design').textContent=item.no+' '+item.name;
+  $('#chosen-mode').textContent=coolingModes.find(b=>b.dataset.cooling===c.mode)?.textContent||'';
+  $('#open-cabinet').checked=c.cabinetOpen;
+  if(stock)cabinetLens=null;
+  $('#skid-views').hidden=stock||!(cabinetLens||loopOnly);
   $('#layout-note').textContent=stock?'原机对照中，选择安装方式查看改装。':inside?'芯体和冷凝排在齿轮箱上方。后侧引入室外空气，舱顶双风机向上排风。':'油氟芯体、冷凝排和风机共架安装在舱顶。';
   $('#variant-bar').hidden=false;
   $('#variant-focus').textContent=stock?'原机风冷':item.no+'  '+item.name;
   $('#quick-open').hidden=stock;
-  $('#quick-core').hidden=stock;
+  const skidDetail=!stock&&!!(cabinetLens||loopOnly);
+  viewport.classList.toggle('skid-detail',skidDetail);
+  $('#quick-loop').hidden=!skidDetail;
+  $('#quick-loop').textContent=loopOnly?'回机舱':'看回路';
+  $('#quick-core').hidden=stock||skidDetail;
   $('#quick-core').textContent=c.inspecting?'看总成':'看油芯';
   $('#quick-core').setAttribute('aria-pressed',String(c.inspecting));
   $('#isolate-notice').hidden=!c.inspecting;
   $('#isolate-notice').textContent=c.design==='drawer'?'拆解示意 · 左盒前移，露出固定隔板和导漏槽。':'单看油氟芯体 · 冷凝排和外接管已隐藏。';
   $('#viewport').classList.toggle('core-only',c.inspecting);
 
-  $('#quick-open').textContent=inside?(coolingCovers.checked?'合罩':'开罩'):(coolingCovers.checked?'合盖':'开盖');
-  $('#quick-open').setAttribute('aria-pressed',String(coolingCovers.checked));
+  $('#quick-system').href=skidDetail?unitURL:link.href;
+  $('#quick-system').textContent=skidDetail?'柜体内部 ↗':'散热器详图 ↗';
+  $('#quick-open').textContent=cabinetLens?(c.cabinetOpen?'合柜':'开柜'):inside?(coolingCovers.checked?'合罩':'开罩'):(coolingCovers.checked?'合盖':'开盖');
+  $('#quick-open').setAttribute('aria-pressed',String(cabinetLens?c.cabinetOpen:coolingCovers.checked));
   $('#variant-copy').hidden=stock;
   $('#variant-description').textContent=inside?({
     staged:'左侧油道先经翅片风冷，右侧蒸发段补冷。上层布置冷凝排，抽风机移至舱外。',
@@ -856,6 +904,7 @@ function setOpenCore(value){
 function chooseConcept(id){
   const c=active?.cooling;if(!c)return;
   const fromStock=c.mode==='stock';
+  if(loopOnly){c.setDesign(id);updateConcept();invalidate();return;}
   const closeView=currentView==='cooling-direct'||currentView==='cooling-oil'||currentView==='cooling-evaporator'||currentView==='cooling-saddle'||(currentView==='cooling-condenser'&&c.layout==='roof')||
      (currentView===null && camera.position.distanceTo(c.layout==='inside'?new THREE.Vector3(.26,21.146,.027):new THREE.Vector3(.367,21.321,.027))<.89);
   c.setDesign(id);
@@ -876,6 +925,8 @@ function installLayout(layout,id){
 }
 for(const b of document.querySelectorAll('[data-install]'))b.onclick=()=>installLayout(b.dataset.install);
 $('#cabinet-focus').onclick=()=>goToView('cooling-receiver');
+$('#quick-loop').onclick=$('#loop-focus').onclick=()=>goToView(loopOnly?'cooling-layout':'cooling-loop');
+$('#skid-reset').onclick=()=>goToView('cooling-receiver');
 $('#view-saddle').onclick=()=>goToView(currentView==='cooling-saddle'?'cooling-evaporator':'cooling-saddle');
 $('#view-fans').onclick=()=>goToView(currentView==='cooling-condenser'?'cooling-evaporator':'cooling-condenser');
 window.addEventListener('hashchange',()=>{
@@ -884,7 +935,7 @@ window.addEventListener('hashchange',()=>{
   const [route,id,layout,detail]=location.hash.split('/');
   if(route==='#cooling'&&active?.cooling){
     installLayout(layout==='roof'?'roof':'inside',id);
-    const name={direct:'cooling-direct',oil:'cooling-oil',pump:'cooling-receiver',layout:'cooling-layout'}[detail];
+    const name={direct:'cooling-direct',oil:'cooling-oil',pump:'cooling-receiver',loop:'cooling-loop',inlet:'cooling-a',outlet:'cooling-b',layout:'cooling-layout'}[detail];
     if(name){if(name==='cooling-direct')setOpenCore(false);goToView(name,false);history.replaceState(null,'','#cooling/'+active.cooling.design+'/'+active.cooling.layout+'/'+detail);}
   }
 });
@@ -901,7 +952,11 @@ for(const k of concepts){
 $('#prev-variant').onclick=()=>advance(-1);
 $('#next-variant').onclick=()=>advance(1);
 $('#variant-focus').onclick=()=>goToView('cooling-evaporator');
-$('#quick-open').onclick=()=>setOpenCore(!coolingCovers.checked);
+function openCabinet(value){
+  active?.cooling?.setCabinetOpen(value); updateConcept(); invalidate();
+}
+$('#open-cabinet').onchange=event=>openCabinet(event.target.checked);
+$('#quick-open').onclick=()=>cabinetLens?openCabinet(!active.cooling.cabinetOpen):setOpenCore(!coolingCovers.checked);
 $('#quick-play').onclick=()=>coolingPlay.click();
 for(const b of coolingModes)b.addEventListener('click',()=>syncCooling(b.dataset.cooling,true));
 coolingCovers.addEventListener('change',()=>setOpenCore(coolingCovers.checked));

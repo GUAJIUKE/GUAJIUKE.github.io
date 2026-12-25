@@ -249,8 +249,15 @@ export function buildConcepts(api) {
     if(id==='drawer'){
       oilIn=[25,24,44];oilOut=[375,24,44];feed=[45,55,-10];exit=[355,82,-10];
       draw(core,({b,c,flow,line})=>{
-        b(200,21,38,351,22,112,copper);
-        for(let x=31;x<372;x+=7)b(x,6,38,2,10,97,fin);
+        // Leave a relief below the right cartridge for the drain coupling.
+        b(200,25,38,351,14,112,copper);
+        b(200,14,27,351,8,90,copper);
+        b(164.75,14,83,280.5,8,22,copper);
+        b(355.25,14,83,40.5,8,22,copper);
+        for(let x=31;x<372;x+=7) {
+          const notch=x>304 && x<336;
+          b(x,6,notch?30.75:38,2,10,notch?82.5:97,fin);
+        }
       });
       drawer=new THREE.Group();drawer.name='left-cartridge';core.add(drawer);
       for(const x of [111,289]){
