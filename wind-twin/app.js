@@ -1,10 +1,10 @@
-import {insideViews} from './inside.js?v=view3';
-import {concepts} from './concepts.js?v=unit2';
+import {insideViews} from './inside.js?v=z8r1';
+import {unit} from './concepts.js?v=z8r1';
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { DRACOLoader } from './vendor/loaders/DRACOLoader.js';
-import { prepareTurbine, setTransparency, turbines } from './turbines.js?v=view3';
-import { createTour } from './tour.js?v=view3';
+import { prepareTurbine, setTransparency, turbines } from './turbines.js?v=z8r1';
+import { createTour } from './tour.js?v=z8r1';
 
 const $ = (selector) => document.querySelector(selector);
 const viewport = $('#viewport');
@@ -266,7 +266,7 @@ function selectView(name) {
   if(active?.cooling)updateConcept();
   const direct = name==='cooling-direct';
   $('#oil-note').hidden=!(oil||cabinet||direct||loopOnly);
-  $('#oil-note').textContent=loopOnly?'回路单看 · 蓝管从 B 供液，青管由冷凝排回 A。点击“返回机舱”恢复整机。':name==='cooling-a'?'A · DN25　冷凝器 → 沿舱壁回液 → 右上活接 → V4 → 30 L 卧罐顶部。':
+  $('#oil-note').textContent=loopOnly?'回路单看 · 蓝管从 B 供液，青管由冷凝排回 A。两管均沿通道板下走。点击“返回机舱”恢复整机。':name==='cooling-a'?'A · DN25　冷凝器 → 沿板下回液 → 柜旁立管 → 右上活接 → V4 → 30 L 卧罐顶部。':
     name==='cooling-b'?'B · DN25　泵出口 → V2 → F2 精滤桶 → 右下活接 → 板下管路 → 芯体底部。':
     direct?'软管外形参考现场照片，泵滤组件接口与油向为布置假设，实际接法待核。':
     oil?'接线盒已淡化。黄环为示意管端，未接入箱体。原模型该处无油孔，实际接点和油向待原厂图纸核对。':'上口 A 接冷凝回液，下口 B 经底座内侧供液。紫色管为泵尾逆循环。';
@@ -351,7 +351,7 @@ function goToView(name, animate = true) {
     if(mode==='orbit'){target.fromArray(view.at);distance=wantedDistance=focusDistance;}
     if (name === 'drive' || view.cutaway) nacelleSlider.value = '100';
     else if (isCoolingView) nacelleSlider.value = '0';
-    if(name==='cooling-evaporator'&&!stock&&active.cooling?.layout==='inside')nacelleSlider.value='89';
+
     if (name === 'door') towerSlider.value = '0';
     if ((name === 'door' || name === 'tower') && active.door) doorSwitch.checked = true;
     syncParts();
@@ -513,8 +513,8 @@ async function show(id) {
     syncParts();
     const detail=model.cooling && (location.hash === '#cooling'||location.hash.startsWith('#cooling/'));
     if(detail){
-      const key=location.hash.split('/')[1];
-      if(key)model.cooling.setDesign(key);
+      const [,key,layout='inside',focus]=location.hash.split('/');
+      if(key!==unit.id)history.replaceState(null,'','#cooling/'+unit.id+'/'+(layout==='roof'?'roof':'inside')+(focus?'/'+focus:''));
       syncCooling('high');setOpenCore(location.hash.split('/')[3]!=='direct');
       setCoolingPlayback(!reducedMotion.matches);
     }
@@ -744,10 +744,6 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 window.addEventListener('keydown', event => {
   if (!active || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
   if (event.target instanceof HTMLElement && event.target.matches('textarea, select, input:not([type="checkbox"]), [contenteditable]')) return;
-  if(active.cooling&&['BracketLeft','BracketRight'].includes(event.code)){
-    if(!event.repeat)advance(event.code==='BracketLeft'?-1:1);
-    return;
-  }
   if (shortcutViews[event.code]) {
     if (!event.repeat) goToView(shortcutViews[event.code]);
     return;
@@ -831,27 +827,27 @@ $('#oil-direction').addEventListener('change',e=>{
 });
 function updateConcept(){
   const c=active?.cooling;if(!c)return;
-  const item=concepts.find(k=>k.id===c.design);
+  const item=unit;
   const link=$('#system-link');
   link.href='./systems/'+item.id+'.html?layout='+c.layout;
   $('#quick-system').href=link.href;$('#quick-system').hidden=c.mode==='stock';
-  link.textContent='散热器结构与流道　'+item.no+' '+item.name+'　↗';
+  link.textContent='Z8 散热器结构与流道　↗';
   const stock=c.mode==='stock';
   const inside=c.layout==='inside';
   for(const b of document.querySelectorAll('[data-install]'))b.setAttribute('aria-pressed',String(!stock&&b.dataset.install===c.layout));
   $('#inside-actions').hidden=stock||!inside;
   $('#cabinet-focus').disabled=stock;
   const detail=({'cooling-a':'inlet','cooling-b':'outlet','cooling-loop':'loop','cooling-layout':'layout','cooling-oil':'oil','cooling-direct':'direct'})[currentView]||'pump';
-  const unitURL='./cabinet.html?design='+item.id+'&layout='+c.layout+'&view='+detail;
+  const unitURL='./cabinet.html?layout='+c.layout+'&view='+detail;
   $('#cabinet-link').href=unitURL;
-  $('#chosen-design').textContent=item.no+' '+item.name;
+  $('#chosen-design').textContent='900 × 600 × 440 mm';
   $('#chosen-mode').textContent=coolingModes.find(b=>b.dataset.cooling===c.mode)?.textContent||'';
   $('#open-cabinet').checked=c.cabinetOpen;
   if(stock)cabinetControls=false;
   $('#skid-views').hidden=stock||!(cabinetControls||loopOnly);
   $('#layout-note').textContent=stock?'原机对照中，选择安装方式查看改装。':inside?'芯体和冷凝排在齿轮箱上方。后侧引入室外空气，舱顶双风机向上排风。':'油氟芯体、冷凝排和风机共架安装在舱顶。';
   $('#variant-bar').hidden=false;
-  $('#variant-focus').textContent=stock?'原机风冷':item.no+'  '+item.name;
+  $('#variant-focus').textContent=stock?'原机风冷':item.name;
   $('#quick-open').hidden=stock;
   const skidDetail=!stock&&!!(cabinetControls||loopOnly);
   viewport.classList.toggle('skid-detail',skidDetail);
@@ -861,7 +857,7 @@ function updateConcept(){
   $('#quick-core').textContent=c.inspecting?'看总成':'看油芯';
   $('#quick-core').setAttribute('aria-pressed',String(c.inspecting));
   $('#isolate-notice').hidden=!c.inspecting;
-  $('#isolate-notice').textContent=c.design==='drawer'?'拆解示意 · 左盒前移，露出固定隔板和导漏槽。':'单看油氟芯体 · 冷凝排和外接管已隐藏。';
+  $('#isolate-notice').textContent='单看油氟芯体 · 冷凝排和外接管已隐藏。';
   $('#viewport').classList.toggle('core-only',c.inspecting);
 
   $('#quick-system').href=skidDetail?unitURL:link.href;
@@ -869,13 +865,8 @@ function updateConcept(){
   $('#quick-open').textContent=cabinetControls?(c.cabinetOpen?'合柜':'开柜'):inside?(coolingCovers.checked?'合罩':'开罩'):(coolingCovers.checked?'合盖':'开盖');
   $('#quick-open').setAttribute('aria-pressed',String(cabinetControls?c.cabinetOpen:coolingCovers.checked));
   $('#variant-copy').hidden=stock;
-  $('#variant-description').textContent=inside?({
-    staged:'左侧油道先经翅片风冷，右侧蒸发段补冷。上层布置冷凝排，抽风机移至舱外。',
-    ring:'中央为油氟筒，冷凝排沿外圈布置。上方集风腔接舱外双风机。',
-    layers:'油板和蒸发板交替叠放，四根集管分别汇流。冷凝排位于后侧。'
-  }[item.id]||item.description):item.description;
+  $('#variant-description').textContent=item.description;
   $('#variant-check').textContent=item.check;
-  for(const b of $('#variants').children)b.setAttribute('aria-pressed',String(!stock&&b.dataset.variant===item.id));
 }
 let resumeCooling=false;
 function exitIsolation(resume=true){
@@ -896,22 +887,9 @@ function setOpenCore(value){
   coolingCovers.checked=value;
   active?.cooling?.setOpen(value); updateConcept();invalidate();
 }
-function chooseConcept(id){
-  const c=active?.cooling;if(!c)return;
-  const fromStock=c.mode==='stock';
-  if(loopOnly){c.setDesign(id);updateConcept();invalidate();return;}
-  const closeView=currentView==='cooling-direct'||currentView==='cooling-oil'||currentView==='cooling-evaporator'||currentView==='cooling-saddle'||(currentView==='cooling-condenser'&&c.layout==='roof')||
-     (currentView===null && camera.position.distanceTo(c.layout==='inside'?new THREE.Vector3(.26,21.146,.027):new THREE.Vector3(.367,21.321,.027))<.89);
-  c.setDesign(id);
-  syncCooling(fromStock?'high':c.mode);
-  if(fromStock||!closeView){setOpenCore(true);goToView('cooling-evaporator');}
-  history.replaceState(null,'','#cooling/'+id+'/'+c.layout);
-  invalidate();
-}
-function installLayout(layout,id){
+function installLayout(layout){
   const c=active?.cooling;if(!c)return;
   exitIsolation();
-  if(id)c.setDesign(id);
   c.setLayout(layout);
   setOpenCore(layout==='inside');
   syncCooling(c.mode==='stock'?'high':c.mode);
@@ -929,23 +907,11 @@ window.addEventListener('hashchange',()=>{
   if (exterior) return goToView(exterior, false);
   const [route,id,layout,detail]=location.hash.split('/');
   if(route==='#cooling'&&active?.cooling){
-    installLayout(layout==='roof'?'roof':'inside',id);
+    installLayout(layout==='roof'?'roof':'inside');
     const name={direct:'cooling-direct',oil:'cooling-oil',pump:'cooling-receiver',loop:'cooling-loop',inlet:'cooling-a',outlet:'cooling-b',layout:'cooling-layout'}[detail];
     if(name){if(name==='cooling-direct')setOpenCore(false);goToView(name,false);history.replaceState(null,'','#cooling/'+active.cooling.design+'/'+active.cooling.layout+'/'+detail);}
   }
 });
-function advance(n){
-  const i=concepts.findIndex(k=>k.id===active?.cooling?.design);
-  chooseConcept(concepts[(i+n+concepts.length)%concepts.length].id);
-}
-for(const k of concepts){
-  const b=document.createElement('button');b.type='button';b.dataset.variant=k.id;
-  const number=document.createElement('i');number.textContent=k.no;
-  b.append(number,k.name); b.addEventListener('click',()=>chooseConcept(k.id));
-  $('#variants').append(b);
-}
-$('#prev-variant').onclick=()=>advance(-1);
-$('#next-variant').onclick=()=>advance(1);
 $('#variant-focus').onclick=()=>goToView('cooling-evaporator');
 function openCabinet(value){
   active?.cooling?.setCabinetOpen(value); updateConcept(); invalidate();

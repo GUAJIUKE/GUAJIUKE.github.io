@@ -2,7 +2,7 @@
 const params=new URLSearchParams(location.search);
 function choice(k,values,fallback){const v=params.get(k);return values.includes(v)?v:fallback}
 $('return').href='./#cooling/'+[
-  choice('design',['split','layers','flat','staged','vee','ring','drawer'],'staged'),
+  'z8',
   choice('layout',['inside','roof'],'inside'),
   choice('view',['pump','layout','inlet','outlet','oil','direct','loop'],'pump')
 ].join('/');

@@ -1,87 +1,38 @@
 import * as T from 'three';
-import {concepts} from '../concepts.js?v=rad3';
-import {build,colors} from './model.js?v=rad3';
-const $=s=>document.querySelector(s),id=document.body.dataset.design,item=concepts.find(c=>c.id===id);
+import {unit as item} from '../concepts.js?v=z8r1';
+import {build,colors} from './model.js?v=z8r1';
+const $=s=>document.querySelector(s);
 const roof=new URLSearchParams(location.search).get('layout')==='roof';
-if(roof){$('#back').href='../#cooling/'+id+'/roof/layout';document.querySelectorAll('nav a').forEach(a=>a.href+='?layout=roof')}
-const tab=$('nav [aria-current]');$('nav').scrollLeft=tab.offsetLeft+tab.offsetWidth/2-innerWidth/2;
-const info={
- split:['油板与蒸发板共用左侧板组。润滑油经前集管分配到各油层，平行通过后汇入右端回油集管。','左侧板组上方的干翅片与油板导热连接，风机抽走热空气。','液态工质从左后集管进入相间的蒸发层，在隔板另一侧吸热。共用传热面，流道各自密封。','两相流向右跨过隔热缝，进入独立冷凝排。并排管束将热量交给空气，末端集管向下汇液。'],
- layers:['前侧两根集管把油分配至奇数层并收回。切换透视，沿橙色通道观察并联油层。','板组顶面以翅片向空气放热。层间金属导热，背部冷凝排另设风路。','工质由后集管进入偶数层，夹在相邻油层之间。隔板两侧分别是油和蒸发工质。','各蒸发层在后侧集气，送入背面冷凝排。上部进气，下部汇液。'],
- flat:['油从左端集油腔分到三层横向通道，沿扁管间的油槽换热后，在右端汇集。','嵌槽间保留散热翅片。风穿过翅片间隙，经槽壁带走油热。','下集管把液体送入并联扁管。工质沿槽内扁管折返，在干式接触面吸热后进入上集管。','上集管引出两相流，绕到芯体背面的翅片管排，凝液从右下侧排出。'],
- staged:['热油沿下层油道从左向右，先经过翅片风冷段，再通过蒸发板下方。两段共用连续的油道。','看左下方的密排翅片。横向气流先带走部分油热，上层冷凝排另走排风通道。','右下方的供液集管分配工质，各蒸发通道隔壁吸收余热，右端汇成两相流，向上进入冷凝器。','两相流由右侧短立管进入上层冷凝排。气流穿过翅片，工质由右向左放热，冷凝液从左端下行。'],
- vee:['油从中央芯体下部进入，多层油道由左向右并联，汇流后由下部引出。','中央芯体两侧设风冷翅片，空气沿两侧通道向上汇集。','供液进入中央叠板的蒸发层，隔板从油层导热。两相流在上方汇集后分向两翼。','两股工质进入左右斜排的上集管，沿翼面向下冷凝，在两侧下集管汇入回液管。'],
- ring:['热油经中央油筒下端进入，沿筒内折返油道上行再下行，冷却后由同侧另一接口返回。','轴向气流经过内筒径向翅片和环形间隙，带走筒壁热量。','供液沿内筒外壁螺旋上升。盘管与油筒隔壁传热，吸热后从上端接入外环。','工质沿外圈螺旋管逐圈下降，翅片与气流带走热量。凝液在外圈底部引出。'],
- drawer:['油从左向右通过底部固定油板。两只可更换蒸发盒共用此传热面，油道始终留在底座内。','固定油板下方的散热翅片提供基础风冷。换热盒和油板之间设独立隔板。','供液支管并联接入两只蒸发盒。每盒内部单独分配，隔板传热，盒体与油板无流体连通。','两盒出口在上方汇合，向背部共用冷凝排放热，冷凝液经右下角回流。']
-}[id];
-const names=['总成结构','油侧流道','风冷翅片','蒸发段剖面','冷凝管排','风氟联动'];
+if(roof)$('#back').href='../#cooling/z8/roof/layout';
+const names=['散热器总成','润滑油路','风冷翅片','Z8 隔壁剖面','冷凝回液','风氟联动'];
 const icons=['M12 6v4M5 15v-5h14v5M9 2h6v5H9zM2 15h6v6H2zM16 15h6v6h-6z','M12 2C10 6 5 10 5 15a7 7 0 0 0 14 0c0-5-5-9-7-13zM9 14q-1 3 2 4','M2 8h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M5 16h9a3 3 0 1 1-3 3','M12 2v20M4 7l16 10M4 17L20 7M9 4l3 3 3-3M9 20l3-3 3 3M4 11l4-2-1-4M17 19l-1-5 4-1','M5 21C-2 14 12 10 5 3M12 21C5 14 19 10 12 3M19 21C12 14 26 10 19 3','M4 11a8 8 0 0 1 14-5l2 3M20 4v5h-5M20 13a8 8 0 0 1-14 5l-2-3M4 20v-5h5'];
 $('#steps').innerHTML=names.map((n,i)=>'<button><svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'+n+'</button>').join('');
-$('#intro').textContent=item.description;
-$('#legend').innerHTML=['进油','回油','工质液','两相流','冷凝液','气流'].map((n,i)=>'<span style="--color:#'+Object.values(colors)[i].toString(16).padStart(6,'0')+'"><i></i>'+n+'</span>').join('');
+$('#intro').textContent='Fischer–Koch S 短流程芯体 · 六列三排，单块有效区 120 × 72 × 48 mm。';
+$('#legend').innerHTML=['进油','回油','供液','两相','回液','气流'].map((n,i)=>'<span style="--color:#'+Object.values(colors)[i].toString(16).padStart(6,'0')+'"><i></i>'+n+'</span>').join('');
 const canvas=$('canvas'),stage=$('#stage'),scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,5000);
 let renderer;try{renderer=new T.WebGLRenderer({canvas,antialias:true})}catch(e){$('#error').hidden=false;throw e}
 scene.background=new T.Color(0x191f1d);scene.fog=new T.FogExp2(0x191d18,.00016);
-const grid=new T.GridHelper(4000,80,0x384439,0x282f29);grid.position.set(200,-48,0);grid.material.transparent=true;grid.material.opacity=.42;scene.add(grid);
+const grid=new T.GridHelper(4000,80,0x384439,0x282f29);grid.position.set(0,-48,0);grid.material.transparent=true;grid.material.opacity=.42;scene.add(grid);
 scene.add(new T.HemisphereLight(0xe9f4ff,0xbab6a9,1.82));
 for(const [x,y,z,v] of [[-500,850,540,2.7],[620,290,-790,3.1],[320,80,700,.85]]){
  let l=new T.DirectionalLight(0xffffff,v);l.position.set(x,y,z);scene.add(l);
 }
-const world=new T.Group();scene.add(world);const model=build(world,id);
-const vec=p=>new T.Vector3(...p),center=new T.Vector3(),pos=new T.Vector3(),sph=new T.Spherical(1550),ray=new T.Raycaster();
+const world=new T.Group();scene.add(world);const model=build(world,redraw);
+const vec=p=>new T.Vector3(...p),center=new T.Vector3(),pos=new T.Vector3(),sph=new T.Spherical(2500),ray=new T.Raycaster();
 let step=0,combo=true,see=false,labels=true,running=!matchMedia('(prefers-reduced-motion: reduce)').matches;
 let h=1,w=1,scale=1,span=1,frame=0,elapsed=0,last=0,dirty=true;
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const split=id==='split',ring=id==='ring',vee=id==='vee',staged=id==='staged',rear=['layers','flat','drawer'].includes(id);
-const top=model.top;
 let opening=0,motion=null;
-const field={
-  split:[[95,48,0],[302,56,14],[70,94,35]],
-  layers:[[205,58,50],[239,58,-63],[114,95,46]],
-  flat:[[200,47,45],[218,66,-63],[129,86,47]],
-  staged:[[276,52,19],[166,112,65],[100,53,58]],
-  vee:[[200,44,42],[318,69,62],[142,50,30]],
-  ring:[[200,64,41],[125,65,52],[146,56,0]],
-  drawer:[[128,53,42],[221,66,-63],[75,6,61]],
-}[id];
-const [contact,bank,fins]=field;
-const explanation={
-  split:['板组与冷凝排分列左右，中间留隔热缝。拆开后，可看到左侧叠板和四根集管。','左侧翅片和油板相连，工质在相邻板层吸热后经上跨管进入右排。油与工质的通道由隔板分开。'],
-  layers:['油板和蒸发板交错排列。分解后可从侧面辨认各层，前后两对集管分别接油与工质。','顶端翅片直接散热。板间隔壁的另一侧，工质吸收油热，在后排冷凝后从下部流出。'],
-  flat:['浅色槽壁留在油芯上，扁管和端部集管沿正面分开，露出贴合面。','油侧槽壁把热量传给翅片和嵌入式扁管。工质在扁管内吸热蒸发，经上集管汇入后排冷凝。'],
-  staged:['底部贯通油道，左侧布置翅片，右侧叠放蒸发板。上层是独立的冷凝排。','热油先经过左侧翅片段，再从右侧蒸发板下方通过。工质隔壁吸热后由右侧立管进入上排，风机把热量排出。'],
-  vee:['中间是叠板芯体，左右各有一组斜置翅片管。两翼分别向外分开，露出顶部汇流位置。','中央翅片与气流直接换热。芯体内工质吸热后从顶部一分为二，沿两翼冷凝并在底部汇合。'],
-  ring:['内层油筒与蒸发盘管同轴，外层环形冷凝排向上套出。外翅片局部留空以便观察。','油筒的径向翅片直接散热。内盘管中的工质沿筒壁吸热上升，经顶端短管进入外环向下冷凝。'],
-  drawer:['固定油板之上有两只并联蒸发盒。前向抽出后可见导轨、隔板和导漏槽。','底部翅片直接风冷，两只蒸发盒经导热隔板吸热。两股工质在背面汇合后进入同一冷凝排。']
-}[id];
-const bodyLabel={split:'左侧叠板',layers:'交替板组',flat:'嵌入扁管',staged:'右段蒸发板',vee:'中央板组',ring:'内筒盘管',drawer:'双蒸发盒'}[id];
-const condLabel=vee?'双翼冷凝排':ring?'外圈冷凝排':split?'右侧冷凝排':staged?'上层冷凝排':'后置冷凝排';
-const oilIn=['进油口',[41,-5,88],-25,37,'hot'],oilOut=['回油口',[141,-5,88],24,44,'back'],
- feed=['工质入口',[79,8,-121],-48,-46,'feed'],drain=['冷凝液出口',[320,8,89],40,31,'drain'];
-const evaporator=[bodyLabel,contact,46,32,'feed'];
-const cooler=[condLabel,bank,55,-42,'gas'];
-const airFin=['风冷翅片',fins,-52,-25,'air'];
-const bridge=['两相出口',{split:[171,65,-62],layers:[359,78,0],flat:[340,75,91],staged:[373,79,10],vee:[200,110,0],ring:[267,101,0],drawer:[350,82,-10]}[id],44,-28,'gas'];
-const fan=['轴流风机',[ring||vee?200:296,top+11,4],42,-34,'air'];
 const pins=[
- [fan,airFin,evaporator,cooler,['减振支座',[ring?285:374,-28,47],45,19,'air']],
- [oilIn,oilOut,['油侧通道',ring?[175,70,0]:vee?[183,59,28]:[139,staged?29:id==='drawer'?24:44,staged?0:id==='flat'?-10:52],47,-33,'hot']],
- [airFin,[staged?'后排风机':'上部排风',staged?[68,38,-99]:[ring||vee?200:107,top,0],48,-30,'air'],oilIn],
- [evaporator,feed,bridge,oilIn],
- [cooler,bridge,drain],
- [oilIn,oilOut,feed,bridge,drain,cooler]
+ [['风冷油排',[-285,280,90],-80,-48,'hot'],['冷凝排',[220,280,70],78,-54,'gas'],['Z8 阵列',[270,108,110],60,57,'feed']],
+ [['热油入口',[-392,10,236],-55,-32,'hot'],['风冷后进芯',[-36,195,218],58,-45,'hot'],['回油',[-204,10,236],30,48,'oil']],
+ [['翅片组',[-250,255,160],-64,-36,'hot'],['向上排风',[-110,410,12],52,-12,'air']],
+ [['油侧 ↓',[-245,221,172],-75,-38,'hot'],['冷媒侧 ↑',[225,-200,125],56,35,'feed']],
+ [['两相入口',[396,228,-161],62,-22,'gas'],['底部回液 A',[100,8,240],45,50,'return']],
+ [['油侧预冷',[-200,264,32],-80,-48,'hot'],['两相上行',[396,228,-161],39,-28,'gas'],['泵柜供液 B',[-342,0,-240],-48,40,'feed']]
 ];
-function openedPins(){
- const make=(text,p,part,dx,dy,k='air')=>[text,vec(p).add(model.pieces.get(part)?.root.position||new T.Vector3()).toArray(),dx,dy,k];
- return [
-   make('风机顶板',fan[1],'lid',52,-24),
-   make(condLabel,bank,vee?'rightWing':'bank',50,-19,'gas'),
-   make(bodyLabel,contact,{split:'plate-45',layers:'plate-42',flat:'insert',staged:'insert',vee:'plate-49',ring:'insert',drawer:'boxA'}[id],35,27,'feed'),
-   make('底梁和减振座',[ring?115:26,-28,47],'base',-39,22),
-   id==='drawer'?make('固定油板',[280,21,64],'core',44,21,'hot'):make('油侧芯体',ring?[210,43,0]:vee?[152,39,66]:[split?40:114,22,44],model.pieces.has('core')?'core':'plate-15',-40,-18,'hot')
- ];
-}
+const openedPins=()=>[['风冷油排',[-218-opening*114,246+205*opening,130],-64,-30,'hot'],['冷凝排',[218+opening*114,246+205*opening,130],65,-30,'gas'],['18 块芯体',[245,108+48*opening,116+160*opening],47,42,'feed']];
 function mark(){
  const box=$('#pins');box.replaceChildren();if(!labels)return;
  const taken=[];
@@ -110,23 +61,22 @@ function redraw(){
 }
 
 const views=[
- [200,top*.42,0,ring?348:573,ring?311:400,.46,1.12],
- [ring?144:200,33,31,ring?390:502,271,.26,.83],
- [200,top/2,0,ring?365:556,350,staged?-.62:.48,staged?1.16:.92],
- [split?105:200,56,14,split?361:ring||vee?395:544,split?295:328,.39,id==='layers'||split?1.24:.86],
- [split?278:200,78,0,split?406:ring?382:553,364,rear?2.81:-.46,1.09],
- [200,61,0,ring?459:571,389,staged?-.29:.40,staged?1.26:1.10]
+ [0,205,0,1320,980,.54,1.10],
+ [-35,151,5,1250,890,.29,1.31],
+ [-106,236,0,1220,930,-.52,.96],
+ [0,0,0,1170,944,.54,1.16],
+ [90,164,0,1240,920,2.45,1.08],
+ [0,185,0,1300,970,.35,1.12]
 ];
 function camera(){
  const view=views[step];
- const width=view[3]+opening*(ring?34:vee?213:split?146:119);
- const height=view[4]+opening*(ring?324:id==='drawer'||id==='flat'?265:200);
+ const width=view[3]+opening*300;
+ const height=view[4]+opening*310;
  const usable=Math.max(140,h-(w<540?130:138));
  span=Math.max(width*h/w,height*h/usable)/scale;
  const x=span*w/h/2;
  Object.assign(cam,{left:-x,right:x,top:span/2,bottom:-span/2});
- const aim=pos.copy(center);aim.y+=opening*(ring?56:38);
- if(id==='drawer'||id==='flat')aim.z+=opening*42;
+ const aim=pos.copy(center);aim.y+=opening*60;
  cam.position.setFromSpherical(sph).add(aim);cam.lookAt(aim);cam.updateProjectionMatrix();cam.updateMatrixWorld();dirty=true;redraw();
 }
 function home(){
@@ -147,29 +97,37 @@ function render(now){
 }
 function press(el,v){el.setAttribute('aria-pressed',String(v))}
 const notes=[
- '拖动环绕，双击聚焦，右键平移，滚轮缩放。',
- '橙色进油，黄色回油。管口以散热器为边界。',
- '蓝白色箭头表示穿过翅片的空气。',
- '青色为液态工质，紫色为含蒸气的两相流。',
- '紫色进入冷凝排，浅绿色从冷凝液出口引出。',
- '油道与工质管独立密封，热量通过金属壁传递。'
+ '拖动环绕，滚轮缩放。外罩已移除，拖动下方滑块分解总成。',
+ '油路仅示意散热器内的方向，齿轮箱接点仍待原机图纸确认。',
+ '风冷与冷凝共用上方排风口。风机和接管可返回风机整机查看。',
+ '橙、蓝表示隔壁两面。开启透视可看两条流道内的示例路径，光点速度不代表实测流速。',
+ '回液低点与回罐抬升需结合可用压差、两相状态和排液条件复核。',
+ '联动起点需要实测设定。单芯计算结果不能直接相乘作为总成额定功率。'
+];
+const info=[
+ '左侧油排先向空气放热，右侧冷凝排负责排出冷媒带走的热量。下层 18 块 Z8 芯体共用分配与汇流组件。',
+ '热油从左下进入翅片油排，经上分配腔进入芯体，沿 48 mm 短边下行，汇集到下部回油口。集流腔按功能分区示意。',
+ '空气从后方引入，穿过左侧油排的翅片，由上方风机抽出。仅风冷时油仍流过下层芯体，冷媒泵停转。',
+ '放大单芯内 24 × 16 × 16 mm 局部，周期 8 mm。油向下、冷媒向上，两侧通过连续金属隔壁传热。图中取样 3 × 2 × 2 个周期。',
+ '芯体上集管送出的两相冷媒进入右排，向空气放热后汇入青管。A 管下行至通道板下方，在柜侧上接储液罐。',
+ '高温时 B 口供液，经下分配腔流入芯体，在金属隔壁另一侧吸热汽化。油侧风冷同时工作，冷媒经右排散热回罐。'
 ];
 function update(){
  press($('#low'),!combo);press($('#high'),combo);press($('#labels'),labels);press($('#xray'),see);
  $('#play').textContent=opening?'已拆开':running?'Ⅱ　暂停':'▶　播放';$('#play').disabled=!!opening;
  $('#explode').value=Math.round(opening*100);$('#explode-value').value=Math.round(opening*100)+'%';
  $('#explode-toggle').textContent=opening?'合拢总成':'拆解总成';
- const full='风冷通过翅片直接散热。氟工质隔着金属壁吸热蒸发，再进入冷凝排向空气放热。选择「风氟联动」查看两条路径。';
- const msg=[full,...info,explanation[1]][step];
- $('#explain').textContent=opening?explanation[0]:!combo&&(step===0||step>=3)?
-  '仅风冷时，润滑油照常流经油芯，翅片直接向空气散热。氟侧处于待机状态，灰色管路保留作位置参照。':msg;
- $('#caution').textContent=opening?'分解示意中，跨接管已隐藏，流动暂停。合拢后可查看流道。':notes[step];
+ $('#explain').textContent=opening?'上方为风冷油排和冷凝排，中间为 Z8 阵列，下方为分配及汇流组件。拆解时隐藏跨接管。':!combo&&[0,4,5].includes(step)?
+ '仅风冷时，润滑油照常流经芯体，翅片向空气散热。氟泵停转，冷媒侧停止流动。':info[step];
+ $('#caution').textContent=opening?'合拢后可继续查看流动。':notes[step];
+ $('#explode-panel').hidden=step===3;
+ $('#xray').textContent=step===3?(see?'查看隔壁':'查看流迹'):'流道透视';
  [...$('#steps').children].forEach((el,i)=>press(el,i===step));
  [...$('#legend').children].forEach((el,i)=>el.style.opacity=opening||!combo&&i>=2&&i<=4?.44:1);
  model.set(step,see,combo,opening);dirty=true;redraw();
 }
 function choose(i){
- motion=null;opening=0;grid.position.y=-48;step=(i+6)%6;see=[1,3,4,5].includes(step);home();update();
+ motion=null;opening=0;grid.position.y=-48;step=(i+6)%6;grid.visible=step!==3;see=[1,4,5].includes(step);home();update();
  history.replaceState(null,'',location.pathname+location.search+'#'+step);
 }
 function openTo(x){
@@ -215,7 +173,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>pointer
 canvas.ondblclick=e=>{
  const rect=canvas.getBoundingClientRect();ray.setFromCamera({x:2*(e.clientX-rect.left)/w-1,y:1-2*(e.clientY-rect.top)/h},cam);
  const objs=[];world.traverseVisible(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material.opacity>.14)objs.push(o)});
- const hit=ray.intersectObjects(objs,false)[0];if(hit){center.copy(hit.point);center.y-=opening*(ring?56:38);if(id==="drawer"||id==="flat")center.z-=opening*42;camera()}
+ const hit=ray.intersectObjects(objs,false)[0];if(hit){center.copy(hit.point);center.y-=opening*60;camera()}
 };
 function resize(){
  w=canvas.clientWidth;h=canvas.clientHeight;renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));renderer.setSize(w,h,false);camera()

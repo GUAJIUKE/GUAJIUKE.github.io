@@ -760,21 +760,20 @@ export function pumpCabinet({THREE:T,receiver,running}){
 }
 
 // Use the union's actual 33.6 mm tail OD. The DN25 liquid lines meet the
-// common ports shared by all seven cores, in both installation positions.
+// same Z8 couplings in both installation positions.
 export function refrigerantLines({pipe,tube,cylinder,liquid,material},supply,ret,roof=false){
   const r=16.8*mm, feed=material(0x237fe4,.24), clamp=material(0x95a7ae,.55),
         rim=material(0x334e5a,.35);
   feed.emissive.setHex(0x0b356a);
   const x=.790,yA=condensateIn[1],yB=liquidOut[1];
-  // Clear the top of the gearbox, then drop at the wall rather than spanning the bay overhead.
-  const level=roof?21.150:21.089;
-  const A=[ret,[ret[0],level+.003,ret[2]],[ret[0],level,.313],
-    [ret[0],yA+.012,.313],[ret[0],yA+.010,.358],[x,yA+.004,.358],
-    [x,yA,.358],[x,yA,centerZ],condensateIn];
-  // The pressure line traverses under the raised grating, including the transverse run.
+  // A and B stay under the upper walkway. At its step the two risers
+  // turn up side by side, within the cabinet depth and away from the aisle.
+  const A=[ret,[ret[0],21.083,ret[2]],[ret[0],21.083,.155],
+    [ret[0],20.774,.155],[.729,20.774,.155],[.729,20.772,.354],
+    [x,20.772,.354],[x,yA,.354],[x,yA,centerZ],condensateIn];
   const B=[liquidOut,[x,yB,centerZ],[x,20.7714,centerZ],[.745,20.7714,centerZ],
-    [.745,20.775,.143],[.550,20.775,.143],[.480,20.785,.143],
-    [supply[0],20.785,.143],[supply[0],20.785,supply[2]],supply];
+    [.745,20.777,.143],[supply[0],20.777,.143],[supply[0],21.075,.143],
+    [supply[0],21.075,supply[2]],supply];
   pipe(tube,liquid,0x9affe2,r,A,true,.010);
   pipe(tube,feed,0x8bcfff,r,B,true,.011);
   function band(a,b,s,half){
@@ -784,8 +783,8 @@ export function refrigerantLines({pipe,tube,cylinder,liquid,material},supply,ret
   }
   for(const p of [liquidOut,condensateIn])
     band(p,[p[0]-.005,p[1],p[2]],.2,.0014);
-  for(const i of [0.25,.55,.84])band(A[4],A[5],i,.0024);
-  for(const [i,j] of [[1,.5],[3,.34],[3,.72],[4,.42],[6,.5],[7,.35],[7,.78],[8,.23],[8,.70]])band(B[i],B[i+1],j,.0024);
+  for(const [p,segments] of [[A,[2,3,4,6]],[B,[1,3,4,5,6]]])
+    for(const i of segments)for(const t of [.22,.74])band(p[i],p[i+1],t,.0024);
   if(roof)for(const p of [supply,ret])
     cylinder(p,[p[0],p[1]-.009,p[2]],.0055,clamp,8);
 }

@@ -72,7 +72,7 @@
 
 <body>
 <header>
-  <a id="return" href="./#cooling/staged/inside/pump" title="返回风机" aria-label="返回风机"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>返回风机</span></a>
+  <a id="return" href="./#cooling/z8/inside/pump" title="返回风机" aria-label="返回风机"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>返回风机</span></a>
   <h1>柜体内部</h1><span class="subtitle">分体式氟泵柜</span>
   <button id="expand" type="button" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg><span>全屏</span></button>
 </header>
@@ -2698,7 +2698,7 @@ function render(now){
  if(run)time+=Math.min(.08,(now-last)/1000);last=now;cam.updateMatrixWorld();for(let f of spin)f.rotation.z=-time*1.5;for(let {m,path,len,off} of flow){let u=(time*.245/len+off)%1;let t=path.getTangent(u).transformDirection(cam.matrixWorldInverse);m.visible=!suctionMode&&!fittingId&&(!transportMode||transportMode==='ports'&&m.userData.tankFlow===true&&u<1-.12/len)&&!reliefView&&Math.abs(t.z)<.91;m.position.copy(path.getPoint(u)).addScaledVector(cam.position.clone().sub(ctrl.target).normalize(),.068);m.material.rotation=Math.atan2(t.y,t.x)}
 if(document.hidden){requestAnimationFrame(render);return}
 ren.render(scene,cam);let key=[W,H,depth.value,frame.visible,transportMode,splitRatio,reliefView,closeUp,cam.zoom,...cam.position.toArray(),...ctrl.target.toArray(),show].join();if(key!==prev){leader();window.refreshFocus?.();prev=key}requestAnimationFrame(render)}render(last)
-</script><script src="./cabinet.js?v=unit2"></script></body></html><!--The MIT License
+</script><script src="./cabinet.js?v=z8r1"></script></body></html><!--The MIT License
 
 Copyright © 2010-2022 three.js authors
 

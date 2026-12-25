@@ -1,36 +1,36 @@
-import {oilLines} from './oil-lines.js?v=rad3';
-import {pumpCabinet,cabinetView,portViews,refrigerantLines} from './pump-cabinet.js?v=view3';
-import {buildInside,compactScale,compactOffset} from './inside.js?v=view3';
-import {concepts,buildConcepts} from './concepts.js?v=unit2';
+import {oilLines} from './oil-lines.js?v=z8r1';
+import {pumpCabinet,cabinetView,portViews,refrigerantLines} from './pump-cabinet.js?v=z8r1';
+import {buildInside,mountFans} from './inside.js?v=z8r1';
+import {unit,world,mm,yRoof,yInside,ends,centers,assembly,colors} from './concepts.js?v=z8r1';
 import * as THREE from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 
 export const coolingViews = {
-  'cooling-evaporator': { eye: [.480,21.55,.391], at: [.367,21.321,.027] },
+  'cooling-evaporator': { eye: [.365,21.394,.243], at: [.261,21.291,.027] },
   'cooling-receiver': cabinetView,
   ...portViews,
-  'cooling-loop':{eye:[.848,21.45,-.58],at:[.531,21.055,.148],cutaway:true},
+  'cooling-loop':{eye:[.67,21.387,.930],at:[.54,21.038,.155],cutaway:true},
   'cooling-direct':{eye:[.538,21.244,.751],at:[.395,21.061,.122],cutaway:true},
   'cooling-oil':{eye:[.942,21.425,.488],at:[.448,21.008,.094],cutaway:true},
-  'cooling-condenser': { eye: [.283,21.785,.21], at: [.367,21.323,.025] },
+  'cooling-condenser': { eye: [.316,21.56,.105], at: [.261,21.33,.025] },
   'cooling-layout': { eye: [.64,21.581,1.30], at: [.60,21.043,.025], cutaway: true },
 };
 
-export function coolingTour(mode,design='staged',layout='roof') {
-  const concept=concepts.find(c=>c.id===design);
+export function coolingTour(mode,design='z8',layout='roof') {
+  const concept=unit;
   const stock = mode === 'stock';
   const steps = [
     { view:'cooling-evaporator', title:stock ? '齿轮箱原机风冷' : concept.name, marker:stock ? '原机油冷器' : '油氟换热区',
       hint:stock ? '舱外风扇经风道直吹油冷器翅片，带走齿轮箱润滑油的热量。' : concept.description,
-      anchor:stock ? [.2,21.11,.13] : [design==='split' ? .267 : .367,21.313,.083] },
+      anchor:stock ? [.2,21.11,.13] : [.261,21.29,.06] },
     ...(stock ? [] : [{ view:'cooling-receiver', title:'30 L 分体式氟泵柜', marker:'储液罐与氟泵',
       hint:'柜顶卧罐接 A 口冷凝回液，罐底经粗滤网供泵。泵后经过 V2、F2，从 B 口送入换热芯体。紫色管为泵尾逆循环。', anchor:[.888,20.986,.313] }]),
     { view:'cooling-condenser', title:stock ? '舱外直吹风扇' : '轮毂侧舱顶冷凝器', marker:stock ? '原风冷送风' : '冷凝散热区',
       hint:stock ? '单风扇从舱外向下送风。按 6 查看下方的油冷器和润滑油管。' :
-        '新总成替换旧风扇、风道和油冷器。合盖可见顶部风机，开盖查看冷凝排。', anchor:stock ? [.235,21.275,.025] : [.367,21.378,.027] },
+        '新总成替换旧风扇、风道和油冷器。合盖可见顶部风机，开盖查看冷凝排。', anchor:stock ? [.235,21.275,.025] : [.261,21.338,.027] },
     { view:'cooling-layout', title:'冷却系统布置', marker:stock ? '原机风冷' : '齿轮箱上方',
       hint:stock ? '轮毂在左，空气从舱外进入原风道。切换工况可对比改装位置。' :
-        '软管沿箱体上方布置，油路接点和流向待核。两根氟管单独接入泵柜。', anchor:[.286,21.148,.086] },
+        '软管沿箱体上方布置，油路接点和流向待核。供回液管沿通道板下接入泵柜。', anchor:[.286,21.148,.086] },
   ];
   const parts = [
     ...(stock ? [{ id:'air', label:'原风扇与油冷器', view:'cooling-evaporator' }] : []),
@@ -43,16 +43,16 @@ export function coolingTour(mode,design='staged',layout='roof') {
   ];
   if(!stock&&layout==='inside'){
     Object.assign(steps[0],{title:'齿轮箱上方 · '+concept.name,marker:'舱内换热芯体',
-      hint:'支架从齿轮箱两侧托起换热芯体和冷凝排。下方为减振座，上方软接风道通往舱顶。',anchor:[.26,21.14,.102]});
+      hint:'支架从齿轮箱两侧托起换热芯体和冷凝排。下方为减振座，上方软接风道通往舱顶。',anchor:[.26,21.14,.071]});
     Object.assign(steps[2],{title:'舱外双风机',marker:'舱顶抽风',
       hint:'室外空气从后侧百叶进入，经过舱内芯体，由独立固定在舱顶的双风机向上排出。',anchor:[.26,21.266,.027]});
-    Object.assign(steps[3],{hint:'油管贴近箱体侧面，上方管端留空待核。回液管沿舱壁接上口 A，供液管从下口 B 沿底座内侧接芯体。'});
+    Object.assign(steps[3],{hint:'油管贴近箱体侧面，上方管端留空待核。供回液管均从通道板下通过。青管从柜侧上接 A 口，蓝管从 B 口供液。'});
     parts.find(p=>p.id==='condenser').view='cooling-evaporator';
     parts.splice(1,0,{id:'carrier',label:'支架、风道与双风机',view:'cooling-evaporator'});
   }
   if(!stock)steps.push(
     {view:'cooling-a',title:'A · 冷凝回液',marker:'DN25 回液',anchor:[.821,21.01517,.33593],
-      hint:'自冷凝排沿舱壁回液，通过上方活接和 V4 从罐顶进入。相邻紫管为独立的泵尾逆循环。'},
+      hint:'从冷凝排下行，沿通道板下回到柜侧，从 A 口上接 V4 回罐。相邻紫管为独立的泵尾逆循环。'},
     {view:'cooling-b',title:'B · 氟泵供液',marker:'DN25 供液',anchor:[.821,20.85215,.33593],
       hint:'从泵出口经 V2、F2 精滤桶至下方活接，沿侧面下行，折入通道板下方。'},
     {view:'cooling-loop',title:'泵柜与换热总成',marker:'供回液回路',anchor:[.783,21.02,.355],
@@ -68,8 +68,8 @@ const V = (coordinates) => new THREE.Vector3().fromArray(coordinates);
 const UP = new THREE.Vector3(0, 1, 0);
 const material = (color, metalness = 0.18, roughness = 0.59) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
 // Roof coordinates in the same frame as the normalized turbine and camera.
-const roofPorts = [[.246,-.094,.008],[.487,.116,.008],[.208,.115,.009],[.308,.115,.009]];
-
+const [hotPort,coldPort,inletPort,returnPort]=ends(yRoof);
+const roofPorts = ends(yRoof).map(([x,,z],i)=>[x,z,i<2?.0078:.005]);
 // Model A's scoop is an isolated 66-triangle island of the roof mesh. Fit a
 // round intake only in the stock comparison.
 // Only change the runtime index, never the original GLB or other roof panels.
@@ -110,7 +110,7 @@ export function prepareRoofPenetrations(materials) {
         '#include <worldpos_vertex>\nvRetrofitWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       shader.fragmentShader = 'uniform bool indoorDucts; uniform bool retrofitPorts;\nvarying vec3 vRetrofitWorld;\n' + shader.fragmentShader.replace(
         '#include <clipping_planes_fragment>',
-        `#include <clipping_planes_fragment>\nif (abs(vRetrofitWorld.y - 21.2248) < 0.012 && (retrofitPorts ? (indoorDucts ? ((abs(vRetrofitWorld.x-.261)<.0945 && abs(vRetrofitWorld.z-.027)<.0535) || (abs(vRetrofitWorld.x-.261)<.0875 && abs(vRetrofitWorld.z+.085)<.0315)) : (${cut})) : distance(vRetrofitWorld.xz, vec2(.235,.027)) < .064)) discard;`);
+        `#include <clipping_planes_fragment>\nif (abs(vRetrofitWorld.y - 21.2248) < 0.012 && (retrofitPorts ? (indoorDucts ? ((abs(vRetrofitWorld.x-.261)<.064 && abs(vRetrofitWorld.z-.027)<.041) || (abs(vRetrofitWorld.x-.261)<.059 && abs(vRetrofitWorld.z+.044)<.021)) : (${cut})) : distance(vRetrofitWorld.xz, vec2(.235,.027)) < .064)) discard;`);
     };
   }
   return (enabled,inside=false) => { opened.value = enabled; ducts.value=inside; };
@@ -223,13 +223,12 @@ export function buildCooling(originalCooling=[]) {
   const fans = [];
   const feet=new THREE.Group();condenser.root.add(feet);
   batch(feet,({box,cylinder})=>{
-    for(const z of [-.051,.074]){
-      box([.367,21.251,z],[.405,.012,.016],steel);
-      for(const x of [.201,.363,.531]){
-        box([x,21.23,z],[.046,.01,.032],steel);
-        box([x,21.24,z],[.027,.01,.024],dark);
-        cylinder([x,21.253,z],[x,21.273,z],.009,steel);
-        for(const s of [-1,1])cylinder([x+s*.018,21.235,z],[x+s*.018,21.24,z],.0035,fastener,6);
+    for(const z of [-.025,.036]){
+      box([.261,21.248,z],[.134,.01,.009],steel);
+      for(const x of [.201,.321]){
+        box([x,21.23,z],[.021,.009,.016],steel);
+        cylinder([x,21.234,z],[x,21.243,z],.007,dark,24);
+        for(const t of [-1,1])cylinder([x+t*.008,21.234,z],[x+t*.008,21.237,z],.0016,fastener,6);
       }
     }
   });
@@ -280,16 +279,16 @@ export function buildCooling(originalCooling=[]) {
   externalLines.add(roofOil,sleeves);
   batch(roofOil, ({cylinder,tube}) => {
     // The gearbox supply and return now terminate on the replacement unit.
-    oilLines({pipe,tube,cylinder,oilHot,oilCool,braze},[.208,21.262,.115],[.308,21.262,.115]);
+    oilLines({pipe,tube,cylinder,oilHot,oilCool,braze},hotPort,coldPort);
   });
   batch(externalLines, ({cylinder,tube}) => {
-    refrigerantLines({pipe,tube,cylinder,material,liquid},[.246,21.275,-.094],[.487,21.275,.116],true);
+    refrigerantLines({pipe,tube,cylinder,material,liquid},inletPort,returnPort,true);
   });
   batch(sleeves, ({add,cylinder})=>{
     for (const [x,z,r] of roofPorts) {
-      add(new THREE.RingGeometry(r,r+.010,24).rotateX(-Math.PI/2).translate(x,21.227,z),coated);
-      cylinder([x,21.214,z],[x,21.251,z],r+.001,seam,24,true);
-      cylinder([x,21.246,z],[x,21.250,z],r+.003,fastener,24,true);
+      add(new THREE.RingGeometry(r,r+.003,24).rotateX(-Math.PI/2).translate(x,21.227,z),coated);
+      cylinder([x,21.214,z],[x,21.242,z],r+.001,seam,24,true);
+      cylinder([x,21.24,z],[x,21.242,z],r+.002,fastener,24,true);
     }
   });
 
@@ -322,22 +321,38 @@ export function buildCooling(originalCooling=[]) {
     arrow.traverse(o=>{o.userData.ignoreCameraAnchor=true;});
     airArrows.add(arrow);
     if(lateral)arrow.rotation.x=(id==='intake'?1:-1)*Math.PI/2;
-    if(id==='intake'||id==='indoor')arrow.scale.setScalar(.63);
+    if(id)arrow.scale.setScalar(.44);
         airStreams.push({arrow,top,bottom,auxiliary,id,lateral,z});
   }
   for (const x of [.203,.26]) stream(x,.055,21.393,21.303);
   for (const x of [.19,.243]) stream(x,.119,21.179,21.135);
   for(const p of running.slice(firstExternal))p.layout='roof';
-  const choose = buildConcepts({THREE,batch,route,material,evaporator,condenser,pipes,makeFan,fans,running,stream});
+  // Both installation positions use the same metric geometry.
+  const components=[],paints=new Map();
+  const coat=c=>{if(!paints.has(c))paints.set(c,material(c,.35,.45));return paints.get(c)};
+  const byRole={case:evaporator.housing,frame:evaporator.root,air:evaporator.root,bank:condenser.root,links:pipes,matrix:evaporator.root,headers:evaporator.root};
+  assembly((role,draw)=>{
+    const part=new THREE.Group();part.name='z8-'+role;byRole[role].add(part);components.push(part);
+    batch(part,({box,cylinder,tube})=>draw({
+      box:(p,d,c)=>box(world(p),d.map(x=>x*mm),coat(c)),
+      cyl:(a,b,r,c,n)=>cylinder(world(a),world(b),r*mm,coat(c),n),
+      flow:(pts,k,r,trace)=>{
+        const path=route(pts.map(p=>world(p)),Math.max(.0035,mm*r*1.9));
+        if(!trace)tube(path,r*mm,coat(colors[k]));
+        running.push({path,color:colors[k],length:path.getLength(),radius:Math.min(r,17)*mm,auxiliary:k!=='hot'&&k!=='oil',id:'z8',kind:k});
+      }
+    }));
+  });
   const carrier=section('carrier');
-  const indoorPipes=new THREE.Group();
-  pipes.add(indoorPipes);
+  const indoorPipes=new THREE.Group();pipes.add(indoorPipes);
   const firstIndoor=running.length;
-  const supportFor=buildInside({THREE,batch,material,makeFan,pipe,fans,carrier,indoorPipes,stream,oilHot,oilCool,liquid,braze});
+  buildInside({THREE,batch,material,makeFan,pipe,fans,carrier,indoorPipes,stream,oilHot,oilCool,liquid,braze});
   for(const p of running.slice(firstIndoor))p.layout='inside';
-  const compact=concepts.flatMap(({id})=>['oil-evap','condensing','connections'].map(s=>group.getObjectByName(id+'-'+s)));
+  const roofFans=new THREE.Group();condenser.root.add(roofFans);
+  mountFans({THREE,batch,material,makeFan,stream,fans},roofFans,yRoof+440*mm,'z8');
+  for(const x of centers)stream(x,-.025,21.266,21.303,false,'z8');
   const paths = running.map(({path,color,length,radius,auxiliary,id,stock,layout,skid}) => {
-    const count=Math.max(2,Math.ceil(length/(skid ? .032 : id ? .067 : auxiliary ? .085 : .125)));
+    const count=Math.max(2,Math.ceil(length/(skid ? .032 : id ? .028 : auxiliary ? .085 : .125)));
     const dotMaterial = new THREE.MeshBasicMaterial({color});
     const oilLine=!id&&!auxiliary;
     const mesh = new THREE.InstancedMesh(oilLine?flowArrow:beadShape,dotMaterial,count);
@@ -353,9 +368,9 @@ export function buildCooling(originalCooling=[]) {
   let runningDemo = false, showOilDirections = false, loopOnly=false;
   const indoorOil=indoorPipes.getObjectByName('external-oil');
 
-  let mode='high', design='staged', inspect=false,layout='roof',opened=false,saddleView=false;
+  let mode='high', design='z8', inspect=false,layout='roof',opened=false,saddleView=false;
   function setOpen(open){
-    opened=open;
+    opened=open;roofFans.visible=layout==='roof'&&!open;
     for(const housing of housings)if(housing!==receiver.housing)housing.visible=!open;
     condenser.housing.visible=!open&&layout==='roof';
   }
@@ -363,18 +378,12 @@ export function buildCooling(originalCooling=[]) {
     if(!['roof','inside'].includes(value))return;
     layout=value;
     const indoor=layout==='inside';
-    for(const o of [...compact,...paths.filter(p=>p.id).map(p=>p.mesh)]){
-      if(indoor){o.scale.fromArray(compactScale);o.position.fromArray(compactOffset);}
-      else {o.scale.setScalar(1);o.position.setScalar(0);}
-    }
+    for(const o of [...components,...paths.filter(p=>p.id).map(p=>p.mesh)])
+      o.position.y=indoor?yInside-yRoof:0;
     setOpen(opened);setMode(mode);
   }
-  function setDesign(value){
-    if(!concepts.some(c=>c.id===value))return;
-    design=value; setMode(mode);
-  }
   function setMode(next){
-    mode=next; choose(design,inspect);supportFor(design);
+    mode=next;
     const hot=mode==='high',stock=mode==='stock';
     for(const root of originalCooling)root.visible=stock;
     for(const [key,root] of system)root.visible=(key==='air')===stock;
@@ -382,6 +391,7 @@ export function buildCooling(originalCooling=[]) {
     carrier.root.visible=indoor&&!stock&&!inspect;
     externalLines.visible=feet.visible=!indoor;
     indoorPipes.visible=indoor&&!saddleView;
+    roofFans.visible=!indoor&&!opened;
     if(inspect){condenser.root.visible=false;pipes.visible=false;receiver.root.visible=false;}
     for(const item of paths){
       item.mesh.visible=(!item.oilLine||(showOilDirections&&!loopOnly))&&!inspect && !(saddleView&&item.layout==='inside') && (stock?!!item.stock:!item.stock&&(!item.layout||item.layout===layout)&&(!item.id||item.id===design)&&(!item.auxiliary||hot));
@@ -445,7 +455,7 @@ export function buildCooling(originalCooling=[]) {
     setInspect(value){inspect=value;setMode(mode);},
     setOilDirections(value){showOilDirections=value;setMode(mode);},
     get inspecting(){return inspect;},
-    setDesign, get design(){return design;},
+    get design(){return design;},
     get mode() { return mode; },
     get playing() { return runningDemo && group.visible; },
     setCabinetOpen(value){receiver.housing.visible=!value;},

@@ -57,3 +57,8 @@ aside{width:clamp(292px,25.5%,395px);overflow:auto;display:flex;flex-direction:c
   #explode-toggle { padding-block: 3px; }
   #legend { bottom: 1px; padding-block: 2px; }
 }
+
+[hidden]{display:none!important}
+#progress{position:absolute;inset:45% 0 auto;text-align:center;background:#151915e8;color:var(--lime);padding:12px}
+#intro{margin-bottom:6px}#steps button{min-height:34px}
+@media(max-width:790px){#steps{grid-template-columns:1fr 1fr} #stage{height:clamp(338px,99vw,496px)}}
