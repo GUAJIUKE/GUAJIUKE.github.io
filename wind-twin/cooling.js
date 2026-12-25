@@ -1,6 +1,6 @@
 import {oilLines} from './oil-lines.js?v=rad3';
-import {pumpCabinet,cabinetView,portViews,refrigerantLines} from './pump-cabinet.js?v=unit2';
-import {buildInside,compactScale,compactOffset} from './inside.js?v=unit2';
+import {pumpCabinet,cabinetView,portViews,refrigerantLines} from './pump-cabinet.js?v=view3';
+import {buildInside,compactScale,compactOffset} from './inside.js?v=view3';
 import {concepts,buildConcepts} from './concepts.js?v=unit2';
 import * as THREE from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';

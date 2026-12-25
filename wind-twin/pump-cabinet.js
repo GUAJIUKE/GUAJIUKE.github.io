@@ -6,7 +6,7 @@ const centerZ=back-275*mm, left=edge-780*mm, u=500*mm;
 const world=([x,y,z])=>[edge-(x+.644)*u, base+(y+.14)*u, centerZ-z*u];
 const tail=(h)=>[left-106*mm,base+h*mm,centerZ];
 export const liquidOut=tail(607),condensateIn=tail(1698.5);
-export const cabinetView={eye:[.782,20.932,.016],at:[.867,20.895,.329],cutaway:true};
+export const cabinetView={eye:[.705,20.948,.135],at:[.87,20.896,.32],fov:79,cutaway:true};
 export const portViews={
   'cooling-a':{eye:[.712,21.040,.192],at:[.827,21.003,.332],cutaway:true},
   'cooling-b':{eye:[.702,20.887,.186],at:[.832,20.850,.333],cutaway:true},

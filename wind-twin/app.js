@@ -1,10 +1,10 @@
-import {insideViews} from './inside.js?v=unit2';
+import {insideViews} from './inside.js?v=view3';
 import {concepts} from './concepts.js?v=unit2';
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/loaders/GLTFLoader.js';
 import { DRACOLoader } from './vendor/loaders/DRACOLoader.js';
-import { prepareTurbine, setTransparency, turbines } from './turbines.js?v=unit2';
-import { createTour } from './tour.js?v=unit2';
+import { prepareTurbine, setTransparency, turbines } from './turbines.js?v=view3';
+import { createTour } from './tour.js?v=view3';
 
 const $ = (selector) => document.querySelector(selector);
 const viewport = $('#viewport');
@@ -127,7 +127,7 @@ let focusDistance = 1;
 let dragDistance = 0, refocus = false;
 let currentView;
 const isCabinetView=v=>['cooling-receiver','cooling-a','cooling-b'].includes(v);
-let cabinetLens=null;
+let cabinetControls=false;
 let loopOnly=false;
 function circuitView(enabled){
   if(loopOnly===enabled)return;
@@ -207,11 +207,6 @@ function updateCamera(time) {
     camera.position.copy(cameraPosition);
     camera.quaternion.copy(cameraRotation);
   }
-  // Inspect from the aisle without looking through the generator. Keep
-  // the near plane just ahead of the skid even on portrait screens.
-  const near=cabinetLens && mode==='orbit' && active?.cooling?.mode!=='stock'
-      ? Math.max(.003,distance-(cabinetLens==='cooling-receiver'?.112:.110)) : .003;
-  if(Math.abs(camera.near-near)>1e-6){camera.near=near;camera.updateProjectionMatrix();}
   const bearing = (Math.round(THREE.MathUtils.radToDeg(yaw)) % 360 + 360) % 360;
   if (bearing !== previousBearing) {
     $('#bearing').value = `${String(bearing).padStart(3, '0')}°`;
@@ -260,9 +255,9 @@ function selectView(name) {
   currentView = name;
   if(name){
     circuitView(name==='cooling-loop');
-    cabinetLens=isCabinetView(name)?name:null;
+    cabinetControls=isCabinetView(name);
   }
-  $('#skid-views').hidden=!(loopOnly||cabinetLens);
+  $('#skid-views').hidden=!(loopOnly||cabinetControls);
   if(name&&active?.junctions)setTransparency(active.junctions,name==='cooling-oil'?91:0);
   const oil=name==='cooling-oil'||(!name&&$('#viewport').classList.contains('top-return')), cabinet=isCabinetView(name);
   $('#viewport').classList.toggle('top-return',oil);
@@ -326,7 +321,7 @@ function goToView(name, animate = true) {
   mode = (isOverview || isExterior || isCoolingView || name==='drive') ? 'orbit' : 'walk';
   dragDistance = 0; refocus = false;
   precision = !isOverview && !isExterior;
-  camera.fov = wantedFov = (isOverview || isExterior) ? 48 : (name === 'nacelle' || name === 'tower' ? 76 : 62);
+  camera.fov = wantedFov = view?.fov ?? ((isOverview || isExterior) ? 48 : (name === 'nacelle' || name === 'tower' ? 76 : 62));
   camera.updateProjectionMatrix();
   if (isExterior) {
     nacelleSlider.value = towerSlider.value = '0';
@@ -342,7 +337,7 @@ function goToView(name, animate = true) {
     distance = wantedDistance = fitDistance(active.points);
   } else {
     eye.fromArray(view.eye);
-    if (name === 'drive' || isCoolingView) {
+    if (name === 'drive' || (isCoolingView && !isCabinetView(name))) {
       const center = new THREE.Vector3().fromArray(view.at);
       eye.sub(center).multiplyScalar(THREE.MathUtils.clamp((name==='cooling-oil'?1.13:name==='cooling-loop'?1.29:0.78) / camera.aspect, 1, 2)).add(center);
     }
@@ -474,7 +469,7 @@ async function show(id) {
     if(active.cooling?.inspecting)exitIsolation();
     setCoolingPlayback(false);
     tour.setModel(null);
-    circuitView(false);cabinetLens=null;viewport.classList.remove('skid-detail');stage.remove(active.group);
+    circuitView(false);cabinetControls=false;viewport.classList.remove('skid-detail');stage.remove(active.group);
     active = null;
     invalidate();
   }
@@ -852,13 +847,13 @@ function updateConcept(){
   $('#chosen-design').textContent=item.no+' '+item.name;
   $('#chosen-mode').textContent=coolingModes.find(b=>b.dataset.cooling===c.mode)?.textContent||'';
   $('#open-cabinet').checked=c.cabinetOpen;
-  if(stock)cabinetLens=null;
-  $('#skid-views').hidden=stock||!(cabinetLens||loopOnly);
+  if(stock)cabinetControls=false;
+  $('#skid-views').hidden=stock||!(cabinetControls||loopOnly);
   $('#layout-note').textContent=stock?'原机对照中，选择安装方式查看改装。':inside?'芯体和冷凝排在齿轮箱上方。后侧引入室外空气，舱顶双风机向上排风。':'油氟芯体、冷凝排和风机共架安装在舱顶。';
   $('#variant-bar').hidden=false;
   $('#variant-focus').textContent=stock?'原机风冷':item.no+'  '+item.name;
   $('#quick-open').hidden=stock;
-  const skidDetail=!stock&&!!(cabinetLens||loopOnly);
+  const skidDetail=!stock&&!!(cabinetControls||loopOnly);
   viewport.classList.toggle('skid-detail',skidDetail);
   $('#quick-loop').hidden=!skidDetail;
   $('#quick-loop').textContent=loopOnly?'回机舱':'看回路';
@@ -871,8 +866,8 @@ function updateConcept(){
 
   $('#quick-system').href=skidDetail?unitURL:link.href;
   $('#quick-system').textContent=skidDetail?'柜体内部 ↗':'散热器详图 ↗';
-  $('#quick-open').textContent=cabinetLens?(c.cabinetOpen?'合柜':'开柜'):inside?(coolingCovers.checked?'合罩':'开罩'):(coolingCovers.checked?'合盖':'开盖');
-  $('#quick-open').setAttribute('aria-pressed',String(cabinetLens?c.cabinetOpen:coolingCovers.checked));
+  $('#quick-open').textContent=cabinetControls?(c.cabinetOpen?'合柜':'开柜'):inside?(coolingCovers.checked?'合罩':'开罩'):(coolingCovers.checked?'合盖':'开盖');
+  $('#quick-open').setAttribute('aria-pressed',String(cabinetControls?c.cabinetOpen:coolingCovers.checked));
   $('#variant-copy').hidden=stock;
   $('#variant-description').textContent=inside?({
     staged:'左侧油道先经翅片风冷，右侧蒸发段补冷。上层布置冷凝排，抽风机移至舱外。',
@@ -956,7 +951,7 @@ function openCabinet(value){
   active?.cooling?.setCabinetOpen(value); updateConcept(); invalidate();
 }
 $('#open-cabinet').onchange=event=>openCabinet(event.target.checked);
-$('#quick-open').onclick=()=>cabinetLens?openCabinet(!active.cooling.cabinetOpen):setOpenCore(!coolingCovers.checked);
+$('#quick-open').onclick=()=>cabinetControls?openCabinet(!active.cooling.cabinetOpen):setOpenCore(!coolingCovers.checked);
 $('#quick-play').onclick=()=>coolingPlay.click();
 for(const b of coolingModes)b.addEventListener('click',()=>syncCooling(b.dataset.cooling,true));
 coolingCovers.addEventListener('change',()=>setOpenCore(coolingCovers.checked));
